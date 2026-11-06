@@ -21,28 +21,57 @@
             </p>
         </div>
 
-        <div class="flex gap-2">
+        
+<div class="flex gap-2">
 
-            <x-button data-modal-target="upgrade-modal">
-                <i class="fa-solid fa-arrow-trend-up mr-2"></i>
-                
-                List Akun Prioritas
-            </x-button>
+    {{-- Account Active --}}
+    <a
+        href="{{ route('clashers.active-accounts') }}"
+        class="group relative inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+    >
+        <i class="fa-solid fa-user-check"></i>
 
-            <x-button data-modal-target="createClasherModal">
-                <i class="fa-solid fa-plus mr-2"></i>
-                Tambah Clasher
-            </x-button>
+        <span class="absolute top-full mt-2 px-2 py-1 rounded-md bg-slate-800 text-white text-xs whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+            Account Active
+        </span>
+    </a>
 
-            <a
-                href="{{ route('clashers.overview') }}"
-                class="inline-flex items-center px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition"
-            >
-                <i class="fa-solid fa-building mr-2"></i>
-                Lihat Data TH & Building
-            </a>
+    {{-- List Akun Prioritas --}}
+    <x-button data-modal-target="upgrade-modal"
+        class="group relative !w-10 !h-10 !p-0 !gap-0"
+    >
+        <i class="fa-solid fa-arrow-trend-up"></i>
 
-        </div>
+        <span class="absolute top-full mt-2 px-2 py-1 rounded-md bg-slate-800 text-white text-xs whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+            List Akun Prioritas
+        </span>
+    </x-button>
+
+    {{-- Tambah Clasher --}}
+    <x-button data-modal-target="createClasherModal"
+        class="group relative !w-10 !h-10 !p-0 !gap-0"
+    >
+        <i class="fa-solid fa-plus"></i>
+
+        <span class="absolute top-full mt-2 px-2 py-1 rounded-md bg-slate-800 text-white text-xs whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+            Tambah Clasher
+        </span>
+    </x-button>
+
+    {{-- Data TH & Building --}}
+    <a
+        href="{{ route('clashers.overview') }}"
+        class="group relative inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+    >
+        <i class="fa-solid fa-building"></i>
+
+        <span class="absolute top-full mt-2 px-2 py-1 rounded-md bg-slate-800 text-white text-xs whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+            Lihat Data TH & Building
+        </span>
+    </a>
+
+</div>
+
 
     </div>
 

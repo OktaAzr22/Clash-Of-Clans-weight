@@ -592,11 +592,7 @@ class ClasherController extends Controller
     }
 
 
-    public function storeClanMembers(
-        Request $request,
-        ClashOfClansService $coc,
-        ClasherSyncService $clasherSync
-    ) {
+    public function storeClanMembers( Request $request, ClashOfClansService $coc, ClasherSyncService $clasherSync) {
         $tagsInput = $request->input('tags', []);
 
         if (empty($tagsInput)) {
@@ -679,6 +675,197 @@ class ClasherController extends Controller
         }
     }
 
+   public function activeAccounts(Request $request)
+    {
+
+        $thSummary = Clasher::where('is_active', true)
+            ->selectRaw('town_hall, count(*) as total')
+            ->groupBy('town_hall')
+            ->orderByDesc('town_hall')
+            ->get();
+
+        $selectedTh = $request->get('th');
+
+        $query = Clasher::where('is_active', true)
+            ->withCount('clasherBuildings');
+
+        if ($selectedTh) {
+            $query->where('town_hall', $selectedTh);
+        }
+
+        $clashers = $query->orderByDesc('town_hall')
+            ->orderBy('name')
+            ->paginate(12)
+            ->withQueryString();
+
+        $buildingBenchmarks = collect();
+        if ($selectedTh) {
+            $thBuildings = ThBuilding::with('building')
+                ->where('town_hall', $selectedTh)
+                ->get();
+
+            $activeClashersInTh = Clasher::where('is_active', true)
+                ->where('town_hall', $selectedTh)
+                ->with('clasherBuildings')
+                ->get();
+
+            foreach ($thBuildings as $thBuilding) {
+                $buildingId = $thBuilding->building_id;
+                $maxLevel = 0;
+                $bestOwner = '-';
+
+                foreach ($activeClashersInTh as $clasherItem) {
+                    $userMaxLvl = $clasherItem->clasherBuildings
+                        ->where('building_id', $buildingId)
+                        ->max('level');
+
+                    if ($userMaxLvl && $userMaxLvl > $maxLevel) {
+                        $maxLevel = $userMaxLvl;
+                        $bestOwner = $clasherItem->name;
+                    }
+                }
+
+                $buildingBenchmarks->put($buildingId, [
+                    'building_name'   => $thBuilding->building->name,
+                    'is_priority'     => $thBuilding->building->is_priority,
+                    'suggested_level' => $maxLevel,
+                    'sample_from'     => $bestOwner,
+                ]);
+            }
+        }
+
+        return view('clashers.active-accounts', compact(
+            'clashers',
+            'thSummary',
+            'selectedTh',
+            'buildingBenchmarks'
+        ));
+    }
+
+    public function detailModal(Clasher $clasher)
+    {
+    
+        $userBuildings = $clasher->clasherBuildings()
+            ->with('building')
+            ->get()
+            ->groupBy('building_id');
+
+        $thBuildings = ThBuilding::where('town_hall', $clasher->town_hall)->get();
+        $allClashersInTh = Clasher::where('is_active', true)
+            ->where('town_hall', $clasher->town_hall)
+            ->with('clasherBuildings')
+            ->get();
+
+        $mappedBuildings = $thBuildings->map(function ($target) use ($userBuildings, $allClashersInTh) {
+            $buildingId = $target->building_id;
+            $items = $userBuildings->get($buildingId, collect());
+
+            $suggestedLvl = 0;
+            foreach ($allClashersInTh as $c) {
+                $maxLvl = $c->clasherBuildings->where('building_id', $buildingId)->max('level');
+                if ($maxLvl > $suggestedLvl) {
+                    $suggestedLvl = $maxLvl;
+                }
+            }
+
+            return [
+                'building_name'   => $target->building->name,
+                'is_priority'     => $target->building->is_priority,
+                'suggested_level' => $suggestedLvl,
+                'slots'           => $items->pluck('level', 'slot')->toArray(),
+            ];
+        });
+
+        $priorityBuildings = $mappedBuildings->where('is_priority', true)->values();
+        $nonPriorityBuildings = $mappedBuildings->where('is_priority', false)->values();
+
+        return view(
+            'clashers.partials.detail-modal-content',
+            compact('clasher', 'priorityBuildings', 'nonPriorityBuildings')
+        )->render();
+    }
+
+    public function exportThAnalysisPdf(Request $request)
+    {
+        $selectedTh = $request->get('th', 10);
+
+        $clashers = Clasher::where('is_active', true)
+            ->where('town_hall', $selectedTh)
+            ->with(['clasherBuildings.building'])
+            ->get();
+
+        $thBuildings = ThBuilding::with('building')
+            ->where('town_hall', $selectedTh)
+            ->get();
+
+        $buildingBenchmarks = [];
+        foreach ($thBuildings as $thBuilding) {
+            $buildingId = $thBuilding->building_id;
+            $maxLevel = 0;
+            $bestOwner = '-';
+
+            foreach ($clashers as $clasher) {
+                $userMax = $clasher->clasherBuildings
+                    ->where('building_id', $buildingId)
+                    ->max('level');
+
+                if ($userMax && $userMax > $maxLevel) {
+                    $maxLevel = $userMax;
+                    $bestOwner = $clasher->name;
+                }
+            }
+
+            $buildingBenchmarks[$buildingId] = [
+                'building_name'   => $thBuilding->building->name,
+                'is_priority'     => $thBuilding->building->is_priority,
+                'suggested_level' => $maxLevel,
+                'sample_from'     => $bestOwner,
+            ];
+        }
+
+        $analysisResults = $clashers->map(function ($clasher) use ($buildingBenchmarks) {
+            $evaluations = [];
+            $totalDeficit = 0;
+            $needsUpgrade = false;
+
+            foreach ($buildingBenchmarks as $buildingId => $benchmark) {
+                $suggestedLvl = $benchmark['suggested_level'];
+
+                $userBuildings = $clasher->clasherBuildings->where('building_id', $buildingId);
+                $currentLvl = $userBuildings->isNotEmpty() ? $userBuildings->min('level') : 0;
+
+                $diff = max(0, $suggestedLvl - $currentLvl);
+                if ($diff > 0) {
+                    $totalDeficit += $diff;
+                    $needsUpgrade = true;
+                }
+
+                $evaluations[] = [
+                    'building_name' => $benchmark['building_name'],
+                    'is_priority'   => $benchmark['is_priority'],
+                    'current_level' => $currentLvl,
+                    'suggested_lvl' => $suggestedLvl,
+                    'deficit'       => $diff,
+                ];
+            }
+
+            return [
+                'clasher'       => $clasher,
+                'needs_upgrade' => $needsUpgrade,
+                'total_deficit' => $totalDeficit,
+                'evaluations'   => $evaluations,
+            ];
+        });
+
+        $pdf = Pdf::loadView('clashers.partials.th-analysis-pdf', [
+            'selectedTh'         => $selectedTh,
+            'buildingBenchmarks' => $buildingBenchmarks,
+            'analysisResults'   => $analysisResults,
+            'generatedAt'       => now()->format('d M Y H:i'),
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download("laporan-analisis-th-{$selectedTh}-" . now()->format('Ymd-His') . ".pdf");
+    }
 
    
 }

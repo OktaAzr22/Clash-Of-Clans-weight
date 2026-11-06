@@ -40,14 +40,25 @@ Route::prefix('clashers')
         Route::post('/sync-townhall-all', 'syncAllTownHall')
             ->name('sync-townhall-all');
 
-            Route::get('/search-clan', 'searchClan')
+        Route::get('/search-clan', 'searchClan')
             ->name('search-clan');
 
         Route::post('/search-clan', 'fetchClan')
             ->name('fetch-clan');
 
-            Route::post('/check-members', 'checkMembers')->name('check-members');
-        Route::post('/store-members', 'storeClanMembers')->name('store-members');
+        Route::post('/check-members', 'checkMembers')
+            ->name('check-members');
+        Route::post('/store-members', 'storeClanMembers')
+            ->name('store-members');
+
+        Route::get('/active-accounts', 'activeAccounts')
+            ->name('active-accounts');
+
+        Route::get('/{clasher}/detail-modal', 'detailModal')
+            ->name('detail-modal');
+
+        Route::get('/th-analysis/export-pdf', 'exportThAnalysisPdf')
+            ->name('th-analysis.export-pdf');
 
     });
 
