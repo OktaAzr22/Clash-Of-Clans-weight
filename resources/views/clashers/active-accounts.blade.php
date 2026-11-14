@@ -2,6 +2,8 @@
 
 @section('content')
 
+
+<div class="space-y-6">
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
         <h2 class="text-2xl font-bold text-slate-800">Analisis Benchmark TH {{ $selectedTh }}</h2>
@@ -22,67 +24,18 @@
 
         {{-- Dropdown Filter TH --}}
         <form method="GET" action="{{ route('clashers.active-accounts') }}" class="flex items-center gap-2">
-    <select name="th" onchange="this.form.submit()" class="rounded-xl border-slate-300 text-xs font-bold text-blue-600 focus:ring-blue-500 shadow-sm py-2">
-        <option value="">Semua TH</option>
-        @foreach($thSummary as $summary)
-            <option value="{{ $summary->town_hall }}" @selected($selectedTh == $summary->town_hall)>
-                TH {{ $summary->town_hall }} ({{ $summary->total }})
-            </option>
-        @endforeach
-    </select>
-</form>
+          <select name="th" onchange="this.form.submit()" class="rounded-xl border-slate-300 text-xs font-bold text-blue-600 focus:ring-blue-500 shadow-sm py-2">
+              <option value="">Semua TH</option>
+              @foreach($thSummary as $summary)
+                  <option value="{{ $summary->town_hall }}" @selected($selectedTh == $summary->town_hall)>
+                      TH {{ $summary->town_hall }} ({{ $summary->total }})
+                  </option>
+              @endforeach
+          </select>
+        </form>
     </div>
+
 </div>
-<div class="space-y-6">
-    {{-- Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h2 class="text-2xl font-bold text-slate-800">Daftar Akun Aktif</h2>
-            <p class="text-sm text-slate-500 mt-1">
-                Kelola akun aktif dan pantau kesesuaian level bangunan berdasarkan sampel tertinggi per Town Hall.
-            </p>
-        </div>
-        
-        @if($selectedTh)
-            <a href="{{ route('clashers.active-accounts') }}" class="inline-flex items-center text-xs font-semibold text-slate-600 bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg transition">
-                <i class="fa-solid fa-xmark mr-1.5"></i> Reset Filter (TH {{ $selectedTh }})
-            </a>
-        @endif
-    </div>
-
-    {{-- Cards Rekap Jumlah Akun per Town Hall --}}
-    <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-            Pilih Town Hall Untuk Melihat Analisis Benchmark
-        </h3>
-        
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            @forelse($thSummary as $summary)
-                <a 
-                    href="{{ route('clashers.active-accounts', ['th' => $summary->town_hall]) }}"
-                    class="bg-white p-4 rounded-2xl border transition-all duration-200 hover:shadow-md flex flex-col justify-between {{ $selectedTh == $summary->town_hall ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/30' : 'border-slate-200 hover:border-blue-300' }}"
-                >
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
-                            TH {{ $summary->town_hall }}
-                        </span>
-                        <i class="fa-solid fa-shield-halved text-slate-300 text-sm"></i>
-                    </div>
-
-                    <div>
-                        <span class="text-2xl font-extrabold text-slate-800">
-                            {{ $summary->total }}
-                        </span>
-                        <span class="text-xs text-slate-500 font-medium ml-1">Akun</span>
-                    </div>
-                </a>
-            @empty
-                <div class="col-span-full py-4 text-center text-xs text-slate-400 bg-white rounded-xl border border-slate-200">
-                    Tidak ada data Town Hall.
-                </div>
-            @endforelse
-        </div>
-    </div>
 
     {{-- TABEL BENCHMARK (Hanya Muncul Jika TH Dipilih) --}}
     @if($selectedTh && $buildingBenchmarks->isNotEmpty())
