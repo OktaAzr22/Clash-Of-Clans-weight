@@ -6,16 +6,12 @@ use App\Http\Controllers\CocClassificationController;
 use App\Http\Controllers\CocGroupingController;
 use App\Http\Controllers\CocSyncController;
 use App\Http\Controllers\CocWarRotationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DefenseGapController;
 use Illuminate\Support\Facades\Route;
 
-// 1. Halaman Umum & Dashboard
-Route::redirect('/', '/perang-liga');
-
-Route::view('/dashboard', 'dashboard')->name('dashboard');
-Route::view('/perang-liga', 'pages.perang-liga')->name('perang-liga');
-Route::view('/rekrutmen', 'pages.rekrutmen')->name('rekrutmen');
-Route::view('/statistik', 'pages.statistik')->name('statistik');
-Route::view('/anggota', 'pages.anggota')->name('anggota.index');
+Route::redirect('/', '/dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 Route::prefix('clans/war-rotation')->name('clans.rotation.')->group(function () {
     Route::get('/', [CocWarRotationController::class, 'index'])->name('index');
@@ -39,10 +35,13 @@ Route::prefix('clans')->name('clans.')->group(function () {
 });
 
 // 4. Daftar & Profil Detail Akun
+// 4. Daftar & Profil Detail Akun
 Route::prefix('accounts')->name('accounts.')->group(function () {
+    Route::get('/defense-gap', [DefenseGapController::class, 'index'])->name('defense-gap');
     Route::get('/', [CocAccountController::class, 'index'])->name('index');
     Route::get('/create', [CocAccountController::class, 'create'])->name('create');
     Route::post('/', [CocAccountController::class, 'store'])->name('store');
+    Route::post('/quick-store', [CocAccountController::class, 'quickStore'])->name('quick-store');
     Route::post('/fetch-player-api', [CocAccountController::class, 'fetchPlayerFromApi'])->name('fetch-player-api');
 
     Route::get('/{account}', [CocAccountController::class, 'show'])->name('show');

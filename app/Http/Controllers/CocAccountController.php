@@ -253,4 +253,28 @@ class CocAccountController extends Controller
             ->route('accounts.index')
             ->with('success', "Akun {$name} ({$tag}) telah dihapus.");
     }
+    public function quickStore(Request $request)
+    {
+        $validated = $request->validate([
+            'tag' => ['required', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $normalizedTag = CocAccount::normalizeTag($validated['tag']);
+
+        $account = CocAccount::firstOrCreate(
+            ['tag' => $normalizedTag],
+            [
+                'name' => trim($validated['name']),
+                'description' => !empty($validated['description']) ? trim($validated['description']) : null,
+            ]
+        );
+
+        return response()->json([
+            'ok' => true,
+            'message' => "Akun {$account->name} ({$account->tag}) berhasil didaftarkan & disinkronkan.",
+            'account_id' => $account->id,
+        ]);
+    }
 }

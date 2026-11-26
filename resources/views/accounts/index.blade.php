@@ -37,11 +37,10 @@
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap shrink-0">
-            <a href="{{ route('clans.index') }}"
-               class="group inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-900 text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-md shadow-amber-500/30">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                Cari Clan
-            </a>
+            <a href="{{ route('accounts.defense-gap') }}"
+   class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+    Cek Gap Pertahanan
+</a>
             <a href="{{ route('accounts.create') }}"
                class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>

@@ -1,471 +1,436 @@
-
 @extends('layouts.app')
 
-@section('title', 'Clan Dashboard')
+@section('title', 'Dashboard Manajemen Clash of Clans')
 
 @section('content')
+{{-- HEADER & AKSI CEPAT --}}
+<div class="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+        <div class="flex items-center gap-2.5 flex-wrap mb-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600">
+                <span class="h-1.5 w-1.5 rounded-full bg-indigo-600"></span>
+                Dashboard Operasional
+            </span>
 
-<div class="space-y-6">
+            @if ($lastWarSyncAt)
+                <span class="inline-flex items-center gap-1 rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    Sync API: {{ $lastWarSyncAt->diffForHumans() }}
+                </span>
+            @endif
+        </div>
 
-    {{-- PAGE HEADER --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Ringkasan War & Akun
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Pantau jadwal rotasi war aktif, win streak clan utama, serta kesiapan level pertahanan seluruh akun.
+        </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                data-open-sync-modal
+                class="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 shadow-xs transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <span>Upload JSON</span>
+        </button>
+
+        <form method="POST" action="{{ route('clans.rotation.sync') }}">
+            @csrf
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold px-4 py-2.5 shadow-xs transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Sync War API</span>
+            </button>
+        </form>
+
+        <a href="{{ route('accounts.defense-gap') }}"
+           class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold px-4 py-2.5 transition">
+            <span>Matriks Pertahanan</span>
+        </a>
+    </div>
+</div>
+
+{{-- 4 KARTU STATISTIK UTAMA --}}
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    {{-- Kartu 1: Total Akun --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Akun Terdaftar</span>
+            <span class="rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold px-2 py-0.5">
+                {{ $accountsWithJson }} JSON
+            </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $totalAccounts }}</span>
+            <span class="text-xs text-slate-500">akun lokal</span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">{{ $thBreakdown->count() }} variasi Town Hall</span>
+            <a href="{{ route('accounts.index') }}" class="font-bold text-indigo-600 hover:underline">Kelola →</a>
+        </div>
+    </div>
+
+    {{-- Kartu 2: Win Streak Tertinggi --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Win Streak Tertinggi</span>
+            <span class="rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5">
+                {{ $mainClans->count() }} Utama
+            </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $highestStreak }}</span>
+            <span class="text-xs text-slate-500">kemenangan beruntun</span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">{{ $fodderCount }} Clan Tumbal aktif</span>
+            <a href="{{ route('clans.index') }}" class="font-bold text-indigo-600 hover:underline">Lihat Clan →</a>
+        </div>
+    </div>
+
+    {{-- Kartu 3: Progres Siklus War --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                {{ $activeCycleNumber > 0 ? 'Siklus Aktif #' . $activeCycleNumber : 'Rotasi War' }}
+            </span>
+            <span class="rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2 py-0.5">
+                {{ $cycleProgressPct }}%
+            </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $cycleDoneSlots }}</span>
+            <span class="text-xs text-slate-500">/ {{ $cycleTotalSlots }} putaran selesai</span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <div class="w-28 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $cycleProgressPct }}%"></div>
+            </div>
+            <a href="{{ route('clans.rotation.index') }}" class="font-bold text-indigo-600 hover:underline">Papan Rotasi →</a>
+        </div>
+    </div>
+
+    {{-- Kartu 4: Kesiapan Pertahanan TH Aktif --}}
+    @php
+        $gapActiveTh = $gapMatrix['active_th'];
+        $gapSummary = $gapMatrix['accounts_summary'];
+        $readyCount = $gapSummary->where('total_missing_levels', 0)->count();
+    @endphp
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Pertahanan {{ $gapActiveTh ? 'TH ' . $gapActiveTh : '' }}
+            </span>
+            <span class="rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-0.5">
+                {{ $gapSummary->count() }} Akun
+            </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $readyCount }}</span>
+            <span class="text-xs text-slate-500">/ {{ $gapSummary->count() }} level tertinggi</span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">{{ max(0, $gapSummary->count() - $readyCount) }} akun perlu upgrade</span>
+            <a href="{{ route('accounts.defense-gap') }}" class="font-bold text-indigo-600 hover:underline">Detail Gap →</a>
+        </div>
+    </div>
+</div>
+
+{{-- TARGET PUTARAN BERIKUTNYA (CLAN UTAMA) --}}
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden mb-6">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900">
-                Clan Dashboard
-            </h1>
-            <p class="text-sm text-slate-500 mt-1">
-                Ringkasan statistik dan performa clan Clash of Clans.
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                Target War Berikutnya {{ $activeCycleNumber > 0 ? '(Siklus #' . $activeCycleNumber . ')' : '' }}
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Jadwal lawan berikutnya untuk masing-masing Clan Utama berdasarkan rotasi terkunci.
             </p>
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">
-                ● Clan Active
-            </span>
-            <span class="text-xs text-slate-400">
-                Last updated: Today
-            </span>
+            @if (!empty($copyAllScheduleText))
+                <button type="button"
+                        data-copy-text="{{ $copyAllScheduleText }}"
+                        onclick="copyDashboardText(this)"
+                        class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Salin Semua Jadwal</span>
+                </button>
+            @endif
+
+            <a href="{{ route('clans.rotation.index') }}"
+               class="text-xs font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
+                Lihat Semua Putaran →
+            </a>
         </div>
     </div>
 
-
-    {{-- CLAN PROFILE --}}
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-8 text-white shadow-xl">
-
-        <div class="absolute -right-10 -top-16 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl"></div>
-
-        <div class="relative flex flex-col md:flex-row md:items-center gap-6">
-
-            <div class="w-24 h-24 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                <span class="text-3xl font-black text-amber-400">SC</span>
-            </div>
-
-            <div class="flex-1">
-                <div class="flex flex-wrap items-center gap-2 mb-2">
-                    <span class="text-xs font-bold uppercase tracking-widest text-amber-400">
-                        Official Clan
-                    </span>
-                    <span class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                        ACTIVE
-                    </span>
-                </div>
-
-                <h2 class="text-2xl sm:text-3xl font-black">
-                    Clash Warriors
-                </h2>
-
-                <p class="text-slate-300 text-sm mt-1">
-                    #2CU0CORO9
-                </p>
-
-                <p class="text-slate-400 text-sm mt-3 max-w-xl">
-                    Together we fight, together we rise.
-                    Welcome to our clan community.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 min-w-[180px]">
-                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
-                    <p class="text-xs text-slate-400">Clan Level</p>
-                    <p class="text-2xl font-black text-amber-400">15</p>
-                </div>
-
-                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
-                    <p class="text-xs text-slate-400">Members</p>
-                    <p class="text-2xl font-black">45/50</p>
-                </div>
-            </div>
-
+    @if ($mainClanTargets->isEmpty())
+        <div class="p-8 text-center">
+            <p class="text-sm font-bold text-slate-800">Belum Ada Clan Utama Dikonfigurasi</p>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Atur peran Clan Utama dan Clan Tumbal pada menu Rotasi War.</p>
+            <a href="{{ route('clans.rotation.index') }}"
+               class="inline-flex items-center rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition">
+                Atur Rotasi War
+            </a>
         </div>
-    </div>
-
-
-    {{-- STATISTICS --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500">War Wins</p>
-                    <h3 class="text-3xl font-black text-slate-900 mt-2">128</h3>
-                    <p class="text-xs text-emerald-600 font-semibold mt-2">
-                        +12 this season
-                    </p>
-                </div>
-                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
-                    ⚔️
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500">War Win Rate</p>
-                    <h3 class="text-3xl font-black text-slate-900 mt-2">76.4%</h3>
-                    <p class="text-xs text-emerald-600 font-semibold mt-2">
-                        Excellent performance
-                    </p>
-                </div>
-                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
-                    📈
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500">Total Donations</p>
-                    <h3 class="text-3xl font-black text-slate-900 mt-2">24.8K</h3>
-                    <p class="text-xs text-indigo-600 font-semibold mt-2">
-                        This season
-                    </p>
-                </div>
-                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
-                    🎁
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex justify-between items-start">
-                <div>
-                    <p class="text-xs font-semibold text-slate-500">Clan Trophies</p>
-                    <h3 class="text-3xl font-black text-slate-900 mt-2">38.5K</h3>
-                    <p class="text-xs text-amber-600 font-semibold mt-2">
-                        Current ranking
-                    </p>
-                </div>
-                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
-                    🏆
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-
-    {{-- CHARTS --}}
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-        {{-- WAR CHART --}}
-        <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-
-            <div class="flex items-center justify-between mb-5">
-                <div>
-                    <h3 class="font-bold text-slate-900">War Performance</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Statistik hasil war bulanan
-                    </p>
-                </div>
-
-                <span class="text-xs font-semibold bg-slate-100 px-3 py-1.5 rounded-lg">
-                    Last 6 Months
-                </span>
-            </div>
-
-            <div class="h-64">
-                <canvas id="warChart"></canvas>
-            </div>
-
-        </div>
-
-
-        {{-- WAR SUMMARY --}}
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-
-            <h3 class="font-bold text-slate-900">War Summary</h3>
-            <p class="text-xs text-slate-500 mt-1">Overall performance</p>
-
-            <div class="mt-6 space-y-5">
-
-                <div>
-                    <div class="flex justify-between text-sm mb-2">
-                        <span class="text-slate-600">Victory</span>
-                        <b class="text-emerald-600">128</b>
-                    </div>
-                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 rounded-full" style="width:76%"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex justify-between text-sm mb-2">
-                        <span class="text-slate-600">Defeat</span>
-                        <b class="text-rose-600">32</b>
-                    </div>
-                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-rose-500 rounded-full" style="width:20%"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="flex justify-between text-sm mb-2">
-                        <span class="text-slate-600">Draw</span>
-                        <b class="text-amber-600">6</b>
-                    </div>
-                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-amber-400 rounded-full" style="width:4%"></div>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="mt-7 p-4 bg-indigo-50 rounded-xl">
-                <p class="text-xs text-indigo-600 font-semibold">
-                    Total Battles
-                </p>
-                <p class="text-2xl font-black text-indigo-900 mt-1">
-                    166
-                </p>
-            </div>
-
-        </div>
-
-    </div>
-
-
-    {{-- MEMBER DISTRIBUTION --}}
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-
-            <div class="flex justify-between items-center mb-5">
-                <div>
-                    <h3 class="font-bold text-slate-900">Town Hall Distribution</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Komposisi level Town Hall anggota
-                    </p>
-                </div>
-                <span class="text-xs bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-lg font-bold">
-                    45 Members
-                </span>
-            </div>
-
-            <div class="space-y-4">
-
-                @foreach([
-                    ['TH18', 12, 27, 'bg-amber-500'],
-                    ['TH17', 10, 22, 'bg-indigo-500'],
-                    ['TH16', 8, 18, 'bg-violet-500'],
-                    ['TH15', 7, 16, 'bg-blue-500'],
-                    ['TH14', 5, 11, 'bg-emerald-500'],
-                    ['TH13', 3, 6, 'bg-rose-500'],
-                ] as $th)
-
+    @else
+        <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
+            @foreach ($mainClanTargets as $item)
+                @php
+                    $mClan = $item['clan'];
+                    $next = $item['next_slot'];
+                @endphp
+                <div class="rounded-xl border border-slate-200/90 bg-slate-50/50 p-4 flex flex-col justify-between">
                     <div>
-                        <div class="flex justify-between text-xs mb-2">
-                            <span class="font-bold text-slate-700">{{ $th[0] }}</span>
-                            <span class="text-slate-500">{{ $th[1] }} Members ({{ $th[2] }}%)</span>
-                        </div>
-
-                        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div class="{{ $th[3] }} h-full rounded-full"
-                                 style="width:{{ $th[2] }}%">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('clans.show', $mClan) }}"
+                                   class="font-extrabold text-sm sm:text-base text-slate-900 hover:text-indigo-600 truncate block">
+                                    {{ $mClan->name }}
+                                </a>
+                                <div class="font-mono text-[11px] text-slate-500">
+                                    {{ $mClan->tag }} • {{ $item['team_size'] }}v{{ $item['team_size'] }}
+                                </div>
                             </div>
+
+                            <span class="shrink-0 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold px-2.5 py-1">
+                                Streak {{ $mClan->war_win_streak }}
+                            </span>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-200/70">
+                            @if ($next)
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                        Putaran #{{ $next->round_number }} • {{ $next->war_date ? \Illuminate\Support\Carbon::parse($next->war_date)->format('d M Y') : '-' }}
+                                    </span>
+
+                                    @if ($item['copy_text'])
+                                        <button type="button"
+                                                data-copy-text="{{ $item['copy_text'] }}"
+                                                onclick="copyDashboardText(this)"
+                                                title="Salin jadwal putaran ini"
+                                                class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 transition">
+                                            Salin
+                                        </button>
+                                    @endif
+                                </div>
+
+                                <div class="mt-1 font-extrabold text-sm text-indigo-700">
+                                    vs {{ $item['fodder_label'] }}
+                                </div>
+                            @elseif ($item['total_count'] > 0)
+                                <div class="text-xs font-bold text-emerald-700">
+                                    ✓ Semua {{ $item['total_count'] }} putaran siklus ini selesai
+                                </div>
+                            @else
+                                <div class="text-xs text-slate-500">
+                                    Jadwal putaran belum digenerate.
+                                </div>
+                            @endif
                         </div>
                     </div>
 
-                @endforeach
-
-            </div>
-        </div>
-
-
-        {{-- TOP PLAYERS --}}
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-
-            <div class="flex justify-between items-center mb-5">
-                <div>
-                    <h3 class="font-bold text-slate-900">Top Players</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Anggota dengan kontribusi tertinggi
-                    </p>
+                    <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-500">
+                        <span>Progres: <strong class="text-slate-800">{{ $item['done_count'] }}/{{ $item['total_count'] }}</strong></span>
+                        <a href="{{ route('clans.show', $mClan) }}" class="font-bold text-slate-700 hover:text-indigo-600">
+                            Riwayat Clan →
+                        </a>
+                    </div>
                 </div>
-
-                <span class="text-xs text-indigo-600 font-bold">
-                    View All →
-                </span>
-            </div>
-
-            @foreach([
-                ['01', 'Warrior King', 'TH18', '5,820', 'bg-amber-100 text-amber-700'],
-                ['02', 'Dragon Master', 'TH18', '5,640', 'bg-slate-100 text-slate-700'],
-                ['03', 'Dark Legend', 'TH17', '5,420', 'bg-orange-100 text-orange-700'],
-                ['04', 'Shadow Hunter', 'TH17', '5,210', 'bg-indigo-100 text-indigo-700'],
-                ['05', 'Clash Hero', 'TH16', '4,980', 'bg-emerald-100 text-emerald-700'],
-            ] as $player)
-
-                <div class="flex items-center gap-3 py-3 border-b border-slate-100 last:border-0">
-
-                    <div class="w-9 h-9 rounded-xl {{ $player[4] }} flex items-center justify-center text-xs font-black">
-                        {{ $player[0] }}
-                    </div>
-
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-bold text-slate-800 truncate">
-                            {{ $player[1] }}
-                        </p>
-                        <p class="text-xs text-slate-400">
-                            {{ $player[2] }}
-                        </p>
-                    </div>
-
-                    <div class="text-right">
-                        <p class="text-sm font-bold text-slate-800">
-                            {{ $player[3] }}
-                        </p>
-                        <p class="text-[10px] text-slate-400">Trophies</p>
-                    </div>
-
-                </div>
-
             @endforeach
-
         </div>
-
-    </div>
-
-
-    {{-- RECENT WAR --}}
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-
-        <div class="flex justify-between items-center mb-5">
-            <div>
-                <h3 class="font-bold text-slate-900">Recent Clan Wars</h3>
-                <p class="text-xs text-slate-500 mt-1">
-                    Riwayat pertandingan clan
-                </p>
-            </div>
-            <span class="text-xs font-bold text-indigo-600">
-                War History →
-            </span>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-
-                <thead>
-                    <tr class="text-xs uppercase text-slate-400 border-b border-slate-100">
-                        <th class="py-3 font-semibold">Opponent</th>
-                        <th class="py-3 font-semibold text-center">Our Stars</th>
-                        <th class="py-3 font-semibold text-center">Enemy Stars</th>
-                        <th class="py-3 font-semibold text-center">Destruction</th>
-                        <th class="py-3 font-semibold text-right">Result</th>
-                    </tr>
-                </thead>
-
-                <tbody class="divide-y divide-slate-100">
-
-                    @foreach([
-                        ['Dragon Force', 45, 39, '98.4%', 'Victory'],
-                        ['Night Raiders', 41, 43, '92.6%', 'Defeat'],
-                        ['Elite Warriors', 44, 44, '96.8%', 'Draw'],
-                        ['Dark Alliance', 45, 38, '99.2%', 'Victory'],
-                    ] as $war)
-
-                        <tr>
-                            <td class="py-4 font-semibold text-slate-800">
-                                {{ $war[0] }}
-                            </td>
-
-                            <td class="py-4 text-center font-bold">
-                                {{ $war[1] }}
-                            </td>
-
-                            <td class="py-4 text-center font-bold text-slate-500">
-                                {{ $war[2] }}
-                            </td>
-
-                            <td class="py-4 text-center text-slate-600">
-                                {{ $war[3] }}
-                            </td>
-
-                            <td class="py-4 text-right">
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold
-                                    {{ $war[4] === 'Victory'
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : ($war[4] === 'Defeat'
-                                            ? 'bg-rose-50 text-rose-700'
-                                            : 'bg-amber-50 text-amber-700') }}">
-                                    {{ $war[4] }}
-                                </span>
-                            </td>
-                        </tr>
-
-                    @endforeach
-
-                </tbody>
-            </table>
-        </div>
-
-    </div>
-
+    @endif
 </div>
 
+{{-- GRID BAWAH: RINGKASAN GAP PERTAHANAN & AKTIVITAS SYNC JSON --}}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    {{-- Kiri (2 Kolom): Status Gap Pertahanan per Town Hall --}}
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                    Status Level Pertahanan {{ $gapActiveTh ? '(Town Hall ' . $gapActiveTh . ')' : '' }}
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Perbandingan langsung terhadap bangunan tertinggi di Town Hall yang sama.
+                </p>
+            </div>
+
+            @if ($gapMatrix['available_ths']->isNotEmpty())
+                <form method="GET" action="{{ route('dashboard') }}">
+                    <select name="gap_th"
+                            onchange="this.form.submit()"
+                            class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        @foreach ($gapMatrix['available_ths'] as $thOpt)
+                            <option value="{{ $thOpt }}" @selected($gapActiveTh === (int) $thOpt)>
+                                Town Hall {{ $thOpt }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+        </div>
+
+        @if ($gapSummary->isEmpty())
+            <div class="p-8 text-center">
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Belum ada data bangunan pertahanan yang terbaca untuk Town Hall ini.
+                </p>
+            </div>
+        @else
+            <div class="divide-y divide-slate-100">
+                @foreach ($gapSummary as $row)
+                    @php
+                        $gAcc = $row['account'];
+                        $gMissing = $row['total_missing_levels'];
+                    @endphp
+                    <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70 transition">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('accounts.show', $gAcc) }}"
+                                   class="font-bold text-sm text-slate-900 hover:text-indigo-600 truncate">
+                                    {{ $gAcc->name }}
+                                </a>
+                                <span class="font-mono text-[11px] text-slate-400">{{ $gAcc->tag }}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate">
+                                @if ($gMissing === 0)
+                                    Semua bangunan pertahanan sudah berada di level tertinggi.
+                                @else
+                                    Kurang di: {{ implode(', ', $row['short_notes']) }}
+                                @endif
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            @if ($gMissing === 0)
+                                <span class="rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-1">
+                                    ✓ Tertinggi
+                                </span>
+                            @else
+                                <span class="rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold px-2.5 py-1">
+                                    -{{ $gMissing }} Lv
+                                </span>
+                            @endif
+
+                            <a href="{{ route('accounts.defense-gap', ['th' => $gapActiveTh]) }}"
+                               class="text-xs font-bold text-indigo-600 hover:underline">
+                                Matriks
+                            </a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
+    {{-- Kanan (1 Kolom): Distribusi TH, Akun Tanpa JSON & Sync Terakhir --}}
+    <div class="space-y-6">
+        {{-- Distribusi Akun per TH --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <h2 class="text-sm font-extrabold text-slate-900">Komposisi Akun per TH</h2>
+            <p class="text-xs text-slate-500 mt-0.5 mb-3.5">Jumlah akun lokal berdasarkan level Town Hall.</p>
+
+            @if ($thBreakdown->isEmpty())
+                <p class="text-xs text-slate-400">Belum ada data Town Hall akun.</p>
+            @else
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($thBreakdown as $tb)
+                        <a href="{{ route('accounts.defense-gap', ['th' => $tb->town_hall_level]) }}"
+                           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-indigo-50/50 px-3 py-1.5 transition">
+                            <span class="text-xs font-extrabold text-slate-800">TH {{ $tb->town_hall_level }}</span>
+                            <span class="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold text-indigo-700 border border-slate-200/80">
+                                {{ $tb->total }}
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        {{-- Peringatan Akun Belum Upload JSON --}}
+        @if ($missingJsonAccounts->isNotEmpty())
+            <div class="bg-amber-50/60 rounded-2xl border border-amber-200/90 p-5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h2 class="text-sm font-extrabold text-amber-950">
+                        Belum Upload JSON ({{ $missingJsonAccounts->count() }})
+                    </h2>
+                    <button type="button" data-open-sync-modal class="text-xs font-bold text-amber-800 hover:underline">
+                        Upload →
+                    </button>
+                </div>
+                <p class="text-[11px] text-amber-800/90 mb-2.5">
+                    Akun berikut belum memiliki data bangunan di database:
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach ($missingJsonAccounts->take(10) as $mAcc)
+                        <a href="{{ route('accounts.show', $mAcc) }}"
+                           class="inline-flex items-center gap-1 rounded-lg bg-white border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:border-amber-400 transition">
+                            <span>{{ $mAcc->name }}</span>
+                            @if ($mAcc->town_hall_level)
+                                <span class="text-[10px] text-amber-700">TH{{ $mAcc->town_hall_level }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- Update JSON Terakhir --}}
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-extrabold text-slate-900">Sync JSON Terakhir</h2>
+                <button type="button" data-open-sync-modal class="text-xs font-bold text-indigo-600 hover:underline">
+                    + Upload
+                </button>
+            </div>
+
+            @if ($recentSyncedAccounts->isEmpty())
+                <p class="text-xs text-slate-400">Belum ada riwayat upload JSON.</p>
+            @else
+                <ul class="divide-y divide-slate-100 text-xs">
+                    @foreach ($recentSyncedAccounts as $rAcc)
+                        <li class="py-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('accounts.show', $rAcc) }}" class="font-bold text-slate-800 hover:text-indigo-600 truncate block">
+                                    {{ $rAcc->name }}
+                                </a>
+                                <span class="text-[11px] text-slate-400">TH {{ $rAcc->town_hall_level ?? '?' }} • {{ $rAcc->tag }}</span>
+                            </div>
+                            <span class="text-[11px] text-slate-500 shrink-0">
+                                {{ $rAcc->last_synced_at->diffForHumans() }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+function copyDashboardText(buttonEl) {
+    const text = buttonEl.getAttribute('data-copy-text');
+    if (!text) return;
 
-    const canvas = document.getElementById('warChart');
-
-    if (!canvas) return;
-
-    new Chart(canvas, {
-        type: 'bar',
-
-        data: {
-            labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
-
-            datasets: [
-                {
-                    label: 'Victory',
-                    data: [8, 10, 7, 12, 9, 11],
-                    backgroundColor: '#10b981',
-                    borderRadius: 6,
-                },
-                {
-                    label: 'Defeat',
-                    data: [2, 1, 3, 1, 2, 1],
-                    backgroundColor: '#f43f5e',
-                    borderRadius: 6,
-                }
-            ]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        usePointStyle: true,
-                        boxWidth: 8,
-                        padding: 20
-                    }
-                }
-            },
-
-            scales: {
-                x: {
-                    grid: { display: false }
-                },
-                y: {
-                    beginAtZero: true,
-                    grid: { color: '#f1f5f9' },
-                    ticks: { precision: 0 }
-                }
-            }
+    navigator.clipboard.writeText(text).then(() => {
+        if (window.showToast) {
+            showToast('Jadwal berhasil disalin ke clipboard!', 'success');
         }
     });
-
-});
+}
 </script>
 @endpush

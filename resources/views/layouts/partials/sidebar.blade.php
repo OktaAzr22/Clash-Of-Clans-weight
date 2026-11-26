@@ -137,6 +137,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
             </svg>
         </button>
+        
     </div>
 
     <!-- Navigasi Menu & Submenu -->
@@ -168,6 +169,7 @@
                                     {{ $menu['label'] }}
                                 </span>
                             </button>
+                            
                         @else
                             <a href="{{ $menu['url'] }}"
                                class="sidebar-nav-link group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $menu['active'] ? 'is-active bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
