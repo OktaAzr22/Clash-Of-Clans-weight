@@ -1,0 +1,263 @@
+@php
+    use Illuminate\Support\Facades\Route;
+
+    $resolveRouteUrl = function (string $routeName, array $params = [], string $fallback = '#'): string {
+        return Route::has($routeName) ? route($routeName, $params) : url($fallback);
+    };
+
+    $sidebarSections = [
+        [
+            'title' => 'Menu Utama',
+            'items' => [
+                [
+                    'key'      => 'accounts',
+                    'label'    => 'Daftar Akun',
+                    'url'      => $resolveRouteUrl('accounts.index', [], '/accounts'),
+                    'active'   => request()->routeIs('accounts.*') && !request()->boolean('group_by_clan'),
+                    'icon'     => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+                    'children' => [],
+                ],
+                [
+                    'key'      => 'clans',
+                    'label'    => 'Clan',
+                    'url'      => '#',
+                    'active'   => request()->routeIs('clans.*') || (request()->routeIs('accounts.*') && request()->boolean('group_by_clan')),
+                    'icon'     => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+                    'children' => [
+                        [
+                            'label'  => 'Cari & Impor Clan (API)',
+                            'url'    => Route::has('clans.search')
+                                ? route('clans.search')
+                                : $resolveRouteUrl('clans.index', [], '/clans'),
+                            'active' => request()->routeIs('clans.search*') || request()->routeIs('clans.index') || request()->routeIs('clans.show'),
+                        ],
+                        [
+                            'label'  => 'Monitoring Rotasi War',
+                            'url'    => $resolveRouteUrl('clans.rotation.index', [], '/clans/war-rotation'),
+                            'active' => request()->routeIs('clans.rotation.*'),
+                        ],
+                    ],
+                ],
+                [
+                    'key'      => 'perang-liga',
+                    'label'    => 'Perang Liga',
+                    'url'      => $resolveRouteUrl('perang-liga', [], '/perang-liga'),
+                    'active'   => request()->routeIs('perang-liga*'),
+                    'icon'     => 'M12 15l-3.5 2 .9-4.1L6 10l4.2-.4L12 5.8l1.8 3.8 4.2.4-3.4 2.9.9 4.1z',
+                    'children' => [],
+                ],
+                [
+                    'key'      => 'grouping',
+                    'label'    => 'Grup TH & Defense',
+                    'url'      => $resolveRouteUrl('grouping.index', [], '/grouping'),
+                    'active'   => request()->routeIs('grouping.*'),
+                    'icon'     => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+                    'children' => [],
+                ],
+            ],
+        ],
+        [
+            'title' => 'Data & Konfigurasi',
+            'items' => [
+                [
+                    'key'      => 'sync',
+                    'label'    => 'Sync & Upload JSON',
+                    'onclick'  => 'SyncJsonModal.open()',
+                    'active'   => false,
+                    'icon'     => 'M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12',
+                    'children' => [],
+                ],
+                [
+                    'key'      => 'classifications',
+                    'label'    => 'Klasifikasi Bangunan',
+                    'url'      => $resolveRouteUrl('classifications.index', [], '/classifications'),
+                    'active'   => request()->routeIs('classifications.*'),
+                    'icon'     => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
+                    'children' => [],
+                ],
+            ],
+        ],
+        [
+            'title' => 'Pengaturan',
+            'items' => [
+                [
+                    'key'      => 'profile',
+                    'label'    => 'Setting Profile',
+                    'url'      => Route::has('profile.edit')
+                        ? route('profile.edit')
+                        : $resolveRouteUrl('profile.index', [], '/profile'),
+                    'active'   => request()->routeIs('profile.*'),
+                    'icon'     => 'M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+                    'children' => [],
+                ],
+                [
+                    'key'      => 'help',
+                    'label'    => 'Bantuan',
+                    'url'      => Route::has('help.index')
+                        ? route('help.index')
+                        : $resolveRouteUrl('bantuan', [], '/bantuan'),
+                    'active'   => request()->routeIs('help.*') || request()->routeIs('bantuan*'),
+                    'icon'     => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                    'children' => [],
+                ],
+            ],
+        ],
+    ];
+
+    $urlHome     = $resolveRouteUrl('accounts.index', [], '/accounts');
+    $hasApiToken = !empty(config('services.clash_of_clans.token'));
+@endphp
+
+<!-- Backdrop Mobile Sidebar -->
+<div id="mobileSidebarBackdrop"
+     onclick="SidebarUI.closeMobile()"
+     class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-300 lg:hidden"></div>
+
+<!-- Sidebar Navigasi -->
+<aside id="appSidebar"
+       class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 border-r border-slate-800/90 flex flex-col transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:inset-auto lg:h-screen transition-all duration-300 ease-in-out select-none shrink-0">
+
+    <!-- Brand Logo -->
+    <div class="sidebar-brand-wrap h-16 px-4 flex items-center justify-between border-b border-slate-800/90 shrink-0">
+        <a href="{{ $urlHome }}" class="flex items-center gap-3 min-w-0 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 text-slate-950 font-black text-base flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform shrink-0">
+                SC
+            </div>
+            <div class="sidebar-label overflow-hidden">
+                <div class="text-sm font-bold text-white tracking-tight truncate">Supercell Manager</div>
+                <div class="text-[11px] text-slate-400 truncate">CoC Data & Base Sync</div>
+            </div>
+        </a>
+
+        <button type="button"
+                onclick="SidebarUI.closeMobile()"
+                aria-label="Tutup menu"
+                class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Navigasi Menu & Submenu -->
+    <nav class="flex-1 px-3 py-4 space-y-4 overflow-y-auto sidebar-scroll">
+        @foreach ($sidebarSections as $section)
+            <div class="space-y-1">
+                <div class="sidebar-section-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {{ $section['title'] }}
+                </div>
+
+                @foreach ($section['items'] as $menu)
+                    @php
+                        $hasChildren = !empty($menu['children']);
+                        $isModalTrigger = !empty($menu['onclick']);
+                    @endphp
+
+                    @if (!$hasChildren)
+                        @if ($isModalTrigger)
+                            <button type="button"
+                                    onclick="{{ $menu['onclick'] }}"
+                                    class="sidebar-nav-link w-full text-left group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-slate-300 hover:bg-slate-800/80 hover:text-white">
+                                <svg class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-110 text-slate-400 group-hover:text-indigo-400"
+                                     fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $menu['icon'] }}"/>
+                                </svg>
+                                <span class="sidebar-label truncate">{{ $menu['label'] }}</span>
+
+                                <span class="sidebar-tooltip pointer-events-none fixed left-[84px] px-2.5 py-1.5 rounded-lg bg-slate-950 text-white text-xs font-semibold shadow-xl border border-slate-700 opacity-0 transition-opacity duration-150 whitespace-nowrap z-50">
+                                    {{ $menu['label'] }}
+                                </span>
+                            </button>
+                        @else
+                            <a href="{{ $menu['url'] }}"
+                               class="sidebar-nav-link group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $menu['active'] ? 'is-active bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
+                                @if ($menu['active'])
+                                    <span class="sidebar-active-bar absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-amber-400"></span>
+                                @endif
+
+                                <svg class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-110 {{ $menu['active'] ? 'text-white' : 'text-slate-400 group-hover:text-indigo-400' }}"
+                                     fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $menu['icon'] }}"/>
+                                </svg>
+                                <span class="sidebar-label truncate">{{ $menu['label'] }}</span>
+
+                                <span class="sidebar-tooltip pointer-events-none fixed left-[84px] px-2.5 py-1.5 rounded-lg bg-slate-950 text-white text-xs font-semibold shadow-xl border border-slate-700 opacity-0 transition-opacity duration-150 whitespace-nowrap z-50">
+                                    {{ $menu['label'] }}
+                                </span>
+                            </a>
+                        @endif
+                    @else
+                        <div class="sidebar-parent-group relative" data-submenu-key="{{ $menu['key'] }}">
+                            <button type="button"
+                                    onclick="SidebarUI.toggleSubmenu('{{ $menu['key'] }}')"
+                                    aria-expanded="{{ $menu['active'] ? 'true' : 'false' }}"
+                                    class="sidebar-parent-btn w-full group relative flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $menu['active'] ? 'is-active bg-slate-800 text-white ring-1 ring-indigo-500/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
+                                @if ($menu['active'])
+                                    <span class="sidebar-active-bar absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-indigo-400"></span>
+                                @endif
+
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <svg class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-110 {{ $menu['active'] ? 'text-amber-400' : 'text-slate-400 group-hover:text-amber-400' }}"
+                                         fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $menu['icon'] }}"/>
+                                    </svg>
+                                    <span class="sidebar-label truncate">{{ $menu['label'] }}</span>
+                                </div>
+
+                                <svg data-chevron="{{ $menu['key'] }}"
+                                     class="sidebar-label w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 {{ $menu['active'] ? 'rotate-180 text-white' : '' }}"
+                                     fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+
+                            <div data-submenu-panel="{{ $menu['key'] }}"
+                                 class="sidebar-submenu overflow-hidden transition-all duration-300 ease-in-out {{ $menu['active'] ? 'max-h-48 opacity-100 mt-1' : 'max-h-0 opacity-0' }}">
+                                <div class="ml-4 pl-3 border-l border-slate-700/80 space-y-1 py-1">
+                                    @foreach ($menu['children'] as $child)
+                                        <a href="{{ $child['url'] }}"
+                                           class="group/sub flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 {{ $child['active'] ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white' }}">
+                                            <span class="w-1.5 h-1.5 rounded-full transition-transform group-hover/sub:scale-125 {{ $child['active'] ? 'bg-amber-300' : 'bg-slate-500 group-hover/sub:bg-indigo-400' }}"></span>
+                                            <span class="truncate">{{ $child['label'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="sidebar-flyout hidden fixed left-[76px] w-56 bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl p-2 z-50">
+                                <div class="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400 border-b border-slate-800 mb-1">
+                                    Menu {{ $menu['label'] }}
+                                </div>
+                                @foreach ($menu['children'] as $child)
+                                    <a href="{{ $child['url'] }}"
+                                       class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium mt-0.5 first:mt-0 {{ $child['active'] ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                        <span>{{ $child['label'] }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        @endforeach
+    </nav>
+
+    <!-- Footer Sidebar -->
+    <div class="p-3 border-t border-slate-800/90 space-y-2 shrink-0">
+        <div class="sidebar-label px-2.5 py-2 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full shrink-0 {{ $hasApiToken ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400' }}"></span>
+            <span class="text-[11px] font-medium text-slate-300 truncate">
+                {{ $hasApiToken ? 'CoC API Terhubung' : 'Token API Belum Diisi' }}
+            </span>
+        </div>
+
+        <button type="button"
+                onclick="SidebarUI.toggleDesktop()"
+                class="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <svg id="sidebarCollapseArrow" class="w-4 h-4 transition-transform duration-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+            </svg>
+            <span class="sidebar-label">Perkecil Sidebar</span>
+        </button>
+    </div>
+</aside>

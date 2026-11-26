@@ -1,150 +1,66 @@
 <?php
 
+use App\Http\Controllers\CocAccountController;
+use App\Http\Controllers\CocClanController;
+use App\Http\Controllers\CocClassificationController;
+use App\Http\Controllers\CocGroupingController;
+use App\Http\Controllers\CocSyncController;
+use App\Http\Controllers\CocWarRotationController;
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\BaseGroupController;
-use App\Http\Controllers\BuildingController;
+// 1. Halaman Umum & Dashboard
+Route::redirect('/', '/perang-liga');
 
-use App\Http\Controllers\ClasherController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ThBuildingController;
-use App\Http\Controllers\TownHallTemplateController;
+Route::view('/dashboard', 'dashboard')->name('dashboard');
+Route::view('/perang-liga', 'pages.perang-liga')->name('perang-liga');
+Route::view('/rekrutmen', 'pages.rekrutmen')->name('rekrutmen');
+Route::view('/statistik', 'pages.statistik')->name('statistik');
+Route::view('/anggota', 'pages.anggota')->name('anggota.index');
 
+Route::prefix('clans/war-rotation')->name('clans.rotation.')->group(function () {
+    Route::get('/', [CocWarRotationController::class, 'index'])->name('index');
+    Route::post('/roles', [CocWarRotationController::class, 'updateRoles'])->name('roles');
+    Route::post('/generate', [CocWarRotationController::class, 'generateRounds'])->name('generate');
+    Route::post('/sync-api', [CocWarRotationController::class, 'syncActiveWars'])->name('sync');
+    Route::post('/{rotation}/verify', [CocWarRotationController::class, 'toggleVerify'])->name('verify');
+    Route::delete('/cycles/{cycle}', [CocWarRotationController::class, 'destroyCycle'])->name('destroy-cycle');
+});
+// 3. Manajemen Clan & Impor Anggota via API
+Route::prefix('clans')->name('clans.')->group(function () {
+    Route::get('/', [CocClanController::class, 'index'])->name('index');
+    Route::post('/', [CocClanController::class, 'store'])->name('store');
+    Route::post('/import-member', [CocClanController::class, 'importMember'])->name('import-member');
+    Route::post('/import-bulk', [CocClanController::class, 'importBulkMembers'])->name('import-bulk');
 
-Route::get('/', [DashboardController::class, 'index'])
-    ->name('dashboard');
+    Route::get('/{clan}', [CocClanController::class, 'show'])->name('show');
+    Route::put('/{clan}', [CocClanController::class, 'update'])->name('update');
+    Route::post('/{clan}/sync', [CocClanController::class, 'sync'])->name('sync');
+    Route::delete('/{clan}', [CocClanController::class, 'destroy'])->name('destroy');
+});
 
-Route::prefix('clashers')
-    ->name('clashers.')
-    ->controller(ClasherController::class)
-    ->group(function () {
+// 4. Daftar & Profil Detail Akun
+Route::prefix('accounts')->name('accounts.')->group(function () {
+    Route::get('/', [CocAccountController::class, 'index'])->name('index');
+    Route::get('/create', [CocAccountController::class, 'create'])->name('create');
+    Route::post('/', [CocAccountController::class, 'store'])->name('store');
+    Route::post('/fetch-player-api', [CocAccountController::class, 'fetchPlayerFromApi'])->name('fetch-player-api');
 
-        Route::get('/', 'index')
-            ->name('index');
+    Route::get('/{account}', [CocAccountController::class, 'show'])->name('show');
+    Route::put('/{account}', [CocAccountController::class, 'update'])->name('update');
+    Route::post('/{account}/sync-api', [CocAccountController::class, 'syncProfileWithApi'])->name('sync-api');
+    Route::delete('/{account}', [CocAccountController::class, 'destroy'])->name('destroy');
+});
 
-        Route::post('/', 'store')
-            ->name('store');
+// 5. Sinkronisasi JSON Base
+Route::get('/sync-json', fn () => redirect()->route('accounts.index'));
+Route::post('/sync-json', [CocSyncController::class, 'process'])->name('sync.process');
 
-        Route::get('/overview', 'overview')
-            ->name('overview');
+// 6. Klasifikasi Bangunan Khusus (DB MySQL)
+Route::prefix('classifications')->name('classifications.')->group(function () {
+    Route::get('/', [CocClassificationController::class, 'index'])->name('index');
+    Route::post('/sub-categories', [CocClassificationController::class, 'storeSubCategory'])->name('sub-categories.store');
+    Route::post('/assign', [CocClassificationController::class, 'assignDefinitions'])->name('assign');
+});
 
-        Route::get('/{clasher}/war-profile', 'warProfile')
-            ->name('war-profile');
-
-        Route::post('/{clasher}/war-profile', 'saveWarProfile')
-            ->name('war-profile.save');
-
-        Route::post('/sync-labels', 'syncLabels')
-            ->name('sync-labels');
-
-        Route::post('/sync-townhall-all', 'syncAllTownHall')
-            ->name('sync-townhall-all');
-
-        Route::get('/search-clan', 'searchClan')
-            ->name('search-clan');
-
-        Route::post('/search-clan', 'fetchClan')
-            ->name('fetch-clan');
-
-        Route::post('/check-members', 'checkMembers')
-            ->name('check-members');
-        Route::post('/store-members', 'storeClanMembers')
-            ->name('store-members');
-
-        Route::get('/active-accounts', 'activeAccounts')
-            ->name('active-accounts');
-
-        Route::get('/{clasher}/detail-modal', 'detailModal')
-            ->name('detail-modal');
-
-        Route::get('/th-analysis/export-pdf', 'exportThAnalysisPdf')
-            ->name('th-analysis.export-pdf');
-
-    });
-
-
-
-
-
-
-Route::prefix('base-groups')
-    ->name('base-groups.')
-    ->controller(BaseGroupController::class)
-    ->group(function () {
-
-        Route::get('/', 'index')
-            ->name('index');
-
-        Route::get('/war-ready', 'warReady')
-            ->name('war-ready');
-
-        Route::post('/war-ready/{clasher}', 'updateWarReady')
-            ->name('war-ready.update');
-    });
-
-Route::prefix('buildings')
-    ->name('buildings.')
-    ->controller(BuildingController::class)
-    ->group(function () {
-
-        Route::post('/', 'store')
-            ->name('store');
-    });
-
-Route::resource('th-buildings', ThBuildingController::class)
-    ->only([
-        'index',
-        'create',
-        'store',
-        'edit',
-        'update',
-        'destroy',
-    ]);
-
-Route::prefix('town-hall-templates')
-    ->name('town-hall-templates.')
-    ->controller(TownHallTemplateController::class)
-    ->group(function () {
-
-        Route::get('/', 'index')
-            ->name('index');
-
-        Route::get('/create', 'create')
-            ->name('create');
-
-        Route::post('/', 'store')
-            ->name('store');
-
-        Route::get('/{template}/builder', 'builder')
-            ->name('builder');
-
-        Route::put('/{template}', 'update')
-            ->name('update');
-
-        Route::delete('/{template}', 'destroy')
-            ->name('destroy');
-    });
-
-Route::get(
-    '/upgrades/export/pdf',
-    [ClasherController::class, 'exportPdf']
-)->name('upgrades.export.pdf');
-
-
-
-
-Route::post('/clashers/sync-labels', [ClasherController::class, 'syncLabels'])
-    ->name('clashers.sync-labels');
-
-// 
-use App\Http\Controllers\ClasherConfigurationController;
-
-Route::get(
-    '/configuration',
-    [ClasherConfigurationController::class, 'index']
-)->name('configuration');
-
-Route::patch(
-    '/configuration/{clasher}/toggle-active',
-    [ClasherConfigurationController::class, 'toggleActive']
-)->name('configuration.toggle-active');
+// 7. Pengelompokan Akun (TH Sama & TH Sama + Pertahanan Identik)
+Route::get('/grouping', [CocGroupingController::class, 'index'])->name('grouping.index');

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clan Dashboard — Clash of Clans</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+        colors: {
+          ink: '#0A0E15',
+          panel: '#0F151F',
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  body { -webkit-font-smoothing: antialiased; }
+  ::selection { background: #f59e0b; color: #0A0E15; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #0A0E15; }
+  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+</style>
+</head>
+
+<body class="min-h-screen bg-ink font-sans text-slate-300 antialiased">
+
+  <!-- Ambient glow -->
+  <div class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(60%_45%_at_50%_0%,rgba(245,158,11,0.10),transparent_70%)]"></div>
+
+  <!-- ================= TOPBAR ================= -->
+  <header class="sticky top-0 z-30 border-b border-white/5 bg-ink/80 backdrop-blur-xl">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-sm font-extrabold text-ink shadow-lg shadow-orange-500/25">
+          C
+        </div>
+        <span class="text-sm font-semibold tracking-tight text-white">
+          Clan<span class="text-amber-400">Stats</span>
+        </span>
+      </div>
+
+      <!-- Nav -->
+      <nav class="hidden items-center gap-1 md:flex">
+        <a href="#" class="rounded-lg bg-white/[0.06] px-3 py-2 text-sm font-medium text-white">Dashboard</a>
+        <a href="#" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white">Anggota</a>
+        <a href="#" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white">Perang</a>
+        <a href="#" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white">Donasi</a>
+      </nav>
+
+      <!-- Right -->
+      <div class="flex items-center gap-3">
+        <button class="hidden items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:bg-white/5 sm:flex">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Perbarui
+        </button>
+        <div class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-xs font-bold text-white ring-1 ring-white/10">
+          KL
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= MAIN ================= -->
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+
+    <!-- ---------- CLAN HERO ---------- -->
+    <section class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.015] p-6 sm:p-8">
+      <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl"></div>
+
+      <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+
+        <!-- Badge + Info -->
+        <div class="flex items-center gap-5">
+          <!-- Clan badge -->
+          <div class="relative shrink-0">
+            <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 opacity-40 blur-lg"></div>
+            <div class="relative grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 ring-1 ring-white/20 sm:h-24 sm:w-24">
+              <svg viewBox="0 0 24 24" class="h-10 w-10 text-ink/90 sm:h-12 sm:w-12" fill="currentColor">
+                <path d="M12 2 4 5v6c0 5.02 3.4 9.35 8 11 4.6-1.65 8-5.98 8-11V5l-8-3Z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Text -->
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Rimba Senja</h1>
+              <span class="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/20">
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5.02 3.4 9.35 8 11 4.6-1.65 8-5.98 8-11V5l-8-3Z"/></svg>
+                Level 18
+              </span>
+            </div>
+
+            <!-- Tag + copy -->
+            <button onclick="copyTag()" class="group mt-2 inline-flex items-center gap-2 rounded-lg text-sm text-slate-400 transition hover:text-white">
+              <span id="clanTag" class="font-mono tracking-tight">#2PQR8YJ0L</span>
+              <svg class="h-3.5 w-3.5 opacity-60 transition group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+
+            <!-- Meta chips -->
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span class="rounded-lg bg-white/5 px-2.5 py-1 font-medium text-slate-300 ring-1 ring-inset ring-white/10">⚔️ Crystal League I</span>
+              <span class="rounded-lg bg-white/5 px-2.5 py-1 font-medium text-slate-300 ring-1 ring-inset ring-white/10">👥 47 / 50</span>
+              <span class="rounded-lg bg-white/5 px-2.5 py-1 font-medium text-slate-300 ring-1 ring-inset ring-white/10">🇮🇩 Indonesia</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- War status pill -->
+        <div class="flex items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] px-4 py-3">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          </span>
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-emerald-400/80">Perang</p>
+            <p class="text-sm font-semibold text-white">Sedang Berjalan</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- STAT CARDS ---------- -->
+    <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+
+      <!-- Poin Clan -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-white/20 hover:bg-white/[0.05]">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Poin Clan</p>
+          <svg class="h-4 w-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <p class="mt-3 text-2xl font-bold tracking-tight text-white">38.420</p>
+        <p class="mt-1 text-xs font-medium text-emerald-400">▲ +1.240 minggu ini</p>
+      </div>
+
+      <!-- Level -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-white/20 hover:bg-white/[0.05]">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Level Clan</p>
+          <svg class="h-4 w-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118L2.098 10.1c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+          </svg>
+        </div>
+        <p class="mt-3 text-2xl font-bold tracking-tight text-white">18</p>
+        <p class="mt-1 text-xs font-medium text-slate-500">Menuju Level 19</p>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div class="h-full w-[72%] rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-500"></div>
+        </div>
+      </div>
+
+      <!-- Anggota -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-white/20 hover:bg-white/[0.05]">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Anggota</p>
+          <svg class="h-4 w-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </div>
+        <p class="mt-3 text-2xl font-bold tracking-tight text-white">47<span class="text-base font-medium text-slate-500">/50</span></p>
+        <p class="mt-1 text-xs font-medium text-sky-400">3 slot tersedia</p>
+      </div>
+
+      <!-- Rasio Menang -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-white/20 hover:bg-white/[0.05]">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Rasio Menang</p>
+          <svg class="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p class="mt-3 text-2xl font-bold tracking-tight text-white">68%</p>
+        <p class="mt-1 text-xs font-medium text-slate-500">102 W · 41 L · 7 D</p>
+      </div>
+
+    </section>
+
+    <!-- ---------- WAR + WAR LOG ---------- -->
+    <section class="grid gap-4 lg:grid-cols-3">
+
+      <!-- War status -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 lg:col-span-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold tracking-tight text-white">Perang Clan</h2>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            Live
+          </span>
+        </div>
+
+        <div class="mt-6 flex items-center justify-between gap-4">
+
+          <!-- Our clan -->
+          <div class="flex-1 text-center">
+            <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-ink ring-1 ring-white/20">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor"><path d="M12 2 4 5v6c0 5.02 3.4 9.35 8 11 4.6-1.65 8-5.98 8-11V5l-8-3Z"/></svg>
+            </div>
+            <p class="mt-3 truncate text-sm font-semibold text-white">Rimba Senja</p>
+            <p class="text-[11px] text-slate-500">Level 18</p>
+          </div>
+
+          <!-- Score -->
+          <div class="shrink-0 text-center">
+            <div class="flex items-center justify-center gap-3">
+              <span class="text-3xl font-extrabold tracking-tight text-amber-400">24</span>
+              <span class="text-lg font-medium text-slate-600">:</span>
+              <span class="text-3xl font-extrabold tracking-tight text-slate-400">18</span>
+            </div>
+            <p class="mt-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">Bintang</p>
+          </div>
+
+          <!-- Enemy -->
+          <div class="flex-1 text-center">
+            <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-slate-600 to-slate-800 text-slate-300 ring-1 ring-white/10">
+              <svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor"><path d="M12 2 4 5v6c0 5.02 3.4 9.35 8 11 4.6-1.65 8-5.98 8-11V5l-8-3Z"/></svg>
+            </div>
+            <p class="mt-3 truncate text-sm font-semibold text-white">Badai Utara</p>
+            <p class="text-[11px] text-slate-500">Level 16</p>
+          </div>
+
+        </div>
+
+        <!-- Destruction bars -->
+        <div class="mt-7 space-y-3">
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Rimba Senja</span>
+              <span class="font-semibold text-amber-400">86.4%</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500" style="width: 86.4%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-400">Badai Utara</span>
+              <span class="font-semibold text-slate-400">64.1%</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-white/10">
+              <div class="h-full rounded-full bg-gradient-to-r from-slate-500 to-slate-600" style="width: 64.1%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3 border-t border-white/5 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-xs text-slate-500">Berakhir dalam <span class="font-semibold text-white">08j 24m</span></p>
+          <button class="rounded-xl bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white ring-1 ring-inset ring-white/10 transition hover:bg-white/10">
+            Lihat Detail Perang
+          </button>
+        </div>
+      </div>
+
+      <!-- War log -->
+      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold tracking-tight text-white">Riwayat Perang</h2>
+          <a href="#" class="text-[11px] font-medium text-amber-400 hover:text-amber-300">Semua</a>
+        </div>
+
+        <ul class="mt-4 divide-y divide-white/5">
+
+          <li class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/10 text-[10px] font-bold text-emerald-400 ring-1 ring-inset ring-emerald-400/20">W</span>
+              <div>
+                <p class="text-xs font-medium text-white">Badai Utara</p>
+                <p class="text-[11px] text-slate-500">2 hari lalu</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">28 – 21</span>
+          </li>
+
+          <li class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/10 text-[10px] font-bold text-emerald-400 ring-1 ring-inset ring-emerald-400/20">W</span>
+              <div>
+                <p class="text-xs font-medium text-white">Garuda Sakti</p>
+                <p class="text-[11px] text-slate-500">4 hari lalu</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">30 – 27</span>
+          </li>
+
+          <li class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-rose-400/10 text-[10px] font-bold text-rose-400 ring-1 ring-inset ring-rose-400/20">L</span>
+              <div>
+                <p class="text-xs font-medium text-white">Naga Timur</p>
+                <p class="text-[11px] text-slate-500">6 hari lalu</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">22 – 25</span>
+          </li>
+
+          <li class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-400/10 text-[10px] font-bold text-emerald-400 ring-1 ring-inset ring-emerald-400/20">W</span>
+              <div>
+                <p class="text-xs font-medium text-white">Laut Selatan</p>
+                <p class="text-[11px] text-slate-500">8 hari lalu</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">29 – 24</span>
+          </li>
+
+          <li class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <span class="grid h-7 w-7 place-items-center rounded-lg bg-slate-400/10 text-[10px] font-bold text-slate-400 ring-1 ring-inset ring-slate-400/20">D</span>
+              <div>
+                <p class="text-xs font-medium text-white">Api Abadi</p>
+                <p class="text-[11px] text-slate-500">10 hari lalu</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">27 – 27</span>
+          </li>
+
+        </ul>
+      </div>
+
+    </section>
+
+    <!-- ---------- MEMBER TABLE ---------- -->
+    <section class="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+
+      <div class="flex flex-col gap-3 border-b border-white/5 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-sm font-semibold tracking-tight text-white">Daftar Anggota</h2>
+          <p class="mt-1 text-xs text-slate-500">Diurutkan berdasarkan kontribusi donasi</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5">Filter</button>
+          <button class="rounded-xl bg-amber-400 px-3 py-2 text-xs font-semibold text-ink transition hover:bg-amber-300">Undang</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left">
+          <thead>
+            <tr class="border-b border-white/5 text-[11px] uppercase tracking-wider text-slate-500">
+              <th class="px-6 py-3 font-semibold">#</th>
+              <th class="px-4 py-3 font-semibold">Pemain</th>
+              <th class="px-4 py-3 font-semibold">Pangkat</th>
+              <th class="px-4 py-3 text-center font-semibold">TH</th>
+              <th class="px-4 py-3 text-right font-semibold">Piala</th>
+              <th class="px-4 py-3 font-semibold">Donasi</th>
+              <th class="px-6 py-3 text-right font-semibold">Status</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-white/5 text-sm">
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">01</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-[11px] font-bold text-ink">AP</div>
+                  <span class="font-medium text-white">ArkaPutra</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-amber-400/10 px-2 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/20">Leader</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">15</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">5.312</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 83%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">12.4k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Aktif
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">02</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-400 to-indigo-600 text-[11px] font-bold text-white">NS</div>
+                  <span class="font-medium text-white">NyxShadow</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-violet-400/10 px-2 py-1 text-[11px] font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/20">Co-Leader</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">14</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">5.104</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 66%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">9.9k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Aktif
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">03</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-cyan-600 text-[11px] font-bold text-white">BL</div>
+                  <span class="font-medium text-white">BumiLangit</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-violet-400/10 px-2 py-1 text-[11px] font-semibold text-violet-300 ring-1 ring-inset ring-violet-400/20">Co-Leader</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">14</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">4.987</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 54%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">8.1k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Aktif
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">04</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 text-[11px] font-bold text-white">RV</div>
+                  <span class="font-medium text-white">RatuValkyrie</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-sky-400/10 px-2 py-1 text-[11px] font-semibold text-sky-300 ring-1 ring-inset ring-sky-400/20">Elder</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">13</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">4.720</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 50%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">7.5k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Aktif
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">05</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-orange-400 to-red-600 text-[11px] font-bold text-white">KB</div>
+                  <span class="font-medium text-white">KaptenBom</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-sky-400/10 px-2 py-1 text-[11px] font-semibold text-sky-300 ring-1 ring-inset ring-sky-400/20">Elder</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">13</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">4.655</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 41%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">6.2k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Aktif
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">06</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-[11px] font-bold text-ink">ZP</div>
+                  <span class="font-medium text-white">Zephyr</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-semibold text-slate-400 ring-1 ring-inset ring-white/10">Member</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">12</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">4.310</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 33%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">4.9k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> 2 hari
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">07</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-fuchsia-400 to-purple-600 text-[11px] font-bold text-white">LD</div>
+                  <span class="font-medium text-white">LunaDraco</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-semibold text-slate-400 ring-1 ring-inset ring-white/10">Member</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">12</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">4.180</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 26%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">4.0k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span class="h-1.5 w-1.5 rounded-full bg-slate-600"></span> 7 hari
+                </span>
+              </td>
+            </tr>
+
+            <!-- Row -->
+            <tr class="transition hover:bg-white/[0.03]">
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-600">08</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-yellow-400 to-amber-600 text-[11px] font-bold text-ink">PA</div>
+                  <span class="font-medium text-white">PangeranApi</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-semibold text-slate-400 ring-1 ring-inset ring-white/10">Member</span>
+              </td>
+              <td class="px-4 py-3.5 text-center">
+                <span class="rounded-md bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/10">11</span>
+              </td>
+              <td class="px-4 py-3.5 text-right font-medium text-slate-300">3.920</td>
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2">
+                  <div class="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-amber-400" style="width: 18%"></div>
+                  </div>
+                  <span class="text-xs text-slate-400">2.6k</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span class="h-1.5 w-1.5 rounded-full bg-slate-600"></span> 12 hari
+                </span>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table footer -->
+      <div class="flex items-center justify-between border-t border-white/5 px-6 py-4">
+        <p class="text-xs text-slate-500">Menampilkan <span class="font-medium text-slate-300">8</span> dari <span class="font-medium text-slate-300">47</span> anggota</p>
+        <button class="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5">Lihat semua</button>
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="pb-6 pt-2 text-center text-[11px] text-slate-600">
+      Data tidak resmi · Dibuat untuk keperluan demo
+    </footer>
+
+  </main>
+
+  <!-- ================= SCRIPT ================= -->
+  <script>
+    function copyTag() {
+      const tag = document.getElementById('clanTag');
+      navigator.clipboard.writeText(tag.textContent.trim()).then(() => {
+        const original = tag.textContent;
+        tag.textContent = 'Tersalin ✓';
+        tag.classList.add('text-emerald-400');
+        setTimeout(() => {
+          tag.textContent = original;
+          tag.classList.remove('text-emerald-400');
+        }, 1200);
+      });
+    }
+  </script>
+
+</body>
+</html>

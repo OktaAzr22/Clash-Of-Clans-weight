@@ -1,425 +1,471 @@
+
 @extends('layouts.app')
+
+@section('title', 'Clan Dashboard')
 
 @section('content')
 
 <div class="space-y-6">
 
-    {{-- Statistik Utama --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-
-        {{-- Total Clasher --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500">
-                        Total Clasher
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-slate-800 mt-2">
-                        {{ number_format($totalClashers) }}
-                    </h2>
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center">
-                    <i class="fa-solid fa-users text-2xl text-blue-600"></i>
-                </div>
-            </div>
+    {{-- PAGE HEADER --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">
+                Clan Dashboard
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Ringkasan statistik dan performa clan Clash of Clans.
+            </p>
         </div>
 
-        {{-- TH Tertinggi --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500">
-                        TH Tertinggi
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-amber-600 mt-2">
-                        TH {{ $highestTownHall ?? '-' }}
-                    </h2>
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center">
-                    <i class="fa-solid fa-chess-rook text-2xl text-amber-600"></i>
-                </div>
-            </div>
+        <div class="flex items-center gap-2">
+            <span class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">
+                ● Clan Active
+            </span>
+            <span class="text-xs text-slate-400">
+                Last updated: Today
+            </span>
         </div>
-
-        {{-- Sudah Isi --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500">
-                        War Profile Terisi
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-green-600 mt-2">
-                        {{ number_format($filledProfiles) }}
-                    </h2>
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center">
-                    <i class="fa-solid fa-shield-halved text-2xl text-green-600"></i>
-                </div>
-            </div>
-        </div>
-
-        {{-- Belum Isi --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500">
-                        Belum Isi Profile
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-red-600 mt-2">
-                        {{ number_format($emptyProfiles) }}
-                    </h2>
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center">
-                    <i class="fa-solid fa-triangle-exclamation text-2xl text-red-600"></i>
-                </div>
-            </div>
-        </div>
-
-        <div data-modal-target="labelModal" data-label="stay" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 ">
-
-            <div class="flex items-center justify-between">
-
-                <div>
-
-                    <p class="text-sm text-slate-500">
-                        Stay
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-green-600 mt-2">
-                        {{ number_format($stayCount) }}
-                    </h2>
-
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center">
-
-                    <i class="fa-solid fa-circle-check text-2xl text-green-600"></i>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <div data-modal-target="labelModal" data-label="perlu up" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-
-            <div class="flex items-center justify-between">
-
-                <div>
-
-                    <p class="text-sm text-slate-500">
-                        Perlu Up
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-amber-600 mt-2">
-                        {{ number_format($needUpCount) }}
-                    </h2>
-
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center">
-
-                    <i class="fa-solid fa-arrow-trend-up text-2xl text-amber-600"></i>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <div data-modal-target="labelModal" data-label="belum ada" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-
-            <div class="flex items-center justify-between">
-
-                <div>
-
-                    <p class="text-sm text-slate-500">
-                        Belum Ada
-                    </p>
-
-                    <h2 class="text-3xl font-bold text-slate-600 mt-2">
-                        {{ number_format($noLabelCount) }}
-                    </h2>
-
-                </div>
-
-                <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center">
-
-                    <i class="fa-solid fa-question text-2xl text-slate-600"></i>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-
-    <p class="text-sm text-slate-500 mb-4">
-        Sinkronisasi
-    </p>
-
-    <div class="flex items-center justify-around gap-6">
-
-        {{-- Sinkron Label --}}
-        <form
-            action="{{ route('clashers.sync-labels') }}"
-            method="POST"
-            onsubmit="return confirm('Sinkronkan label dan status READY semua akun?')"
-        >
-            @csrf
-
-            <button
-                type="submit"
-                class="flex flex-col items-center gap-2 group"
-                title="Sinkron Label Semua Akun"
-            >
-                <div
-                    class="w-12 h-12 rounded-xl
-                           bg-indigo-100 text-indigo-600
-                           flex items-center justify-center
-                           transition
-                           group-hover:bg-indigo-600
-                           group-hover:text-white"
-                >
-                    <i class="fa-solid fa-tags"></i>
-                </div>
-
-                <span
-                    class="text-sm font-medium text-slate-600
-                           group-hover:text-indigo-600 transition"
-                >
-                    Label
-                </span>
-            </button>
-        </form>
-
-
-        {{-- Sinkron Town Hall --}}
-        <form
-            action="{{ route('clashers.sync-townhall-all') }}"
-            method="POST"
-            onsubmit="return confirm('Sinkronkan seluruh Town Hall?')"
-        >
-            @csrf
-
-            <button
-                type="submit"
-                class="flex flex-col items-center gap-2 group"
-                title="Sinkron Town Hall"
-            >
-                <div
-                    class="w-12 h-12 rounded-xl
-                           bg-amber-100 text-amber-600
-                           flex items-center justify-center
-                           transition
-                           group-hover:bg-amber-600
-                           group-hover:text-white"
-                >
-                    <i class="fa-solid fa-tower-observation"></i>
-                </div>
-
-                <span
-                    class="text-sm font-medium text-slate-600
-                           group-hover:text-amber-600 transition"
-                >
-                    Town Hall
-                </span>
-            </button>
-        </form>
-
-    </div>
-</div>
-
     </div>
 
-    {{-- Distribusi TH --}}
-    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
 
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+    {{-- CLAN PROFILE --}}
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-8 text-white shadow-xl">
 
-            <div>
-                <h3 class="text-lg font-semibold text-slate-800">
-                    Distribusi Town Hall
-                </h3>
+        <div class="absolute -right-10 -top-16 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl"></div>
 
-                <p class="text-sm text-slate-500">
-                    Sebaran akun berdasarkan level Town Hall
+        <div class="relative flex flex-col md:flex-row md:items-center gap-6">
+
+            <div class="w-24 h-24 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+                <span class="text-3xl font-black text-amber-400">SC</span>
+            </div>
+
+            <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="text-xs font-bold uppercase tracking-widest text-amber-400">
+                        Official Clan
+                    </span>
+                    <span class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                        ACTIVE
+                    </span>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-black">
+                    Clash Warriors
+                </h2>
+
+                <p class="text-slate-300 text-sm mt-1">
+                    #2CU0CORO9
+                </p>
+
+                <p class="text-slate-400 text-sm mt-3 max-w-xl">
+                    Together we fight, together we rise.
+                    Welcome to our clan community.
                 </p>
             </div>
 
-            <span class="text-sm text-slate-400">
-                {{ $totalClashers }} Akun
-            </span>
+            <div class="grid grid-cols-2 gap-3 min-w-[180px]">
+                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                    <p class="text-xs text-slate-400">Clan Level</p>
+                    <p class="text-2xl font-black text-amber-400">15</p>
+                </div>
+
+                <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                    <p class="text-xs text-slate-400">Members</p>
+                    <p class="text-2xl font-black">45/50</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    {{-- STATISTICS --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">War Wins</p>
+                    <h3 class="text-3xl font-black text-slate-900 mt-2">128</h3>
+                    <p class="text-xs text-emerald-600 font-semibold mt-2">
+                        +12 this season
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    ⚔️
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">War Win Rate</p>
+                    <h3 class="text-3xl font-black text-slate-900 mt-2">76.4%</h3>
+                    <p class="text-xs text-emerald-600 font-semibold mt-2">
+                        Excellent performance
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    📈
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Total Donations</p>
+                    <h3 class="text-3xl font-black text-slate-900 mt-2">24.8K</h3>
+                    <p class="text-xs text-indigo-600 font-semibold mt-2">
+                        This season
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                    🎁
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Clan Trophies</p>
+                    <h3 class="text-3xl font-black text-slate-900 mt-2">38.5K</h3>
+                    <p class="text-xs text-amber-600 font-semibold mt-2">
+                        Current ranking
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    🏆
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    {{-- CHARTS --}}
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+
+        {{-- WAR CHART --}}
+        <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h3 class="font-bold text-slate-900">War Performance</h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Statistik hasil war bulanan
+                    </p>
+                </div>
+
+                <span class="text-xs font-semibold bg-slate-100 px-3 py-1.5 rounded-lg">
+                    Last 6 Months
+                </span>
+            </div>
+
+            <div class="h-64">
+                <canvas id="warChart"></canvas>
+            </div>
 
         </div>
 
-        <div class="p-6">
 
-            {{-- Bar Distribusi --}}
-            <div class="flex h-10 rounded-xl overflow-hidden bg-slate-100">
+        {{-- WAR SUMMARY --}}
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
 
-                @php
-                    $total = max($townHallDistribution->sum('total'), 1);
+            <h3 class="font-bold text-slate-900">War Summary</h3>
+            <p class="text-xs text-slate-500 mt-1">Overall performance</p>
 
-                    $colors = [
-                        'bg-red-500',
-                        'bg-orange-500',
-                        'bg-amber-500',
-                        'bg-yellow-500',
-                        'bg-lime-500',
-                        'bg-green-500',
-                        'bg-emerald-500',
-                        'bg-cyan-500',
-                        'bg-sky-500',
-                        'bg-blue-500',
-                        'bg-indigo-500',
-                        'bg-violet-500',
-                        'bg-purple-500',
-                    ];
-                @endphp
+            <div class="mt-6 space-y-5">
 
-                @foreach($townHallDistribution as $index => $item)
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-600">Victory</span>
+                        <b class="text-emerald-600">128</b>
+                    </div>
+                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full" style="width:76%"></div>
+                    </div>
+                </div>
 
-                    <div
-                        class="{{ $colors[$index % count($colors)] }}
-                            flex items-center justify-center
-                            text-white text-xs font-bold
-                            hover:brightness-110 transition"
-                        style="width: {{ ($item->total / $total) * 100 }}%"
-                        title="TH {{ $item->town_hall }} ({{ $item->total }} akun)"
-                    >
-                        TH {{ $item->town_hall }}
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-600">Defeat</span>
+                        <b class="text-rose-600">32</b>
+                    </div>
+                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-rose-500 rounded-full" style="width:20%"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-600">Draw</span>
+                        <b class="text-amber-600">6</b>
+                    </div>
+                    <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-amber-400 rounded-full" style="width:4%"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-7 p-4 bg-indigo-50 rounded-xl">
+                <p class="text-xs text-indigo-600 font-semibold">
+                    Total Battles
+                </p>
+                <p class="text-2xl font-black text-indigo-900 mt-1">
+                    166
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {{-- MEMBER DISTRIBUTION --}}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+
+            <div class="flex justify-between items-center mb-5">
+                <div>
+                    <h3 class="font-bold text-slate-900">Town Hall Distribution</h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Komposisi level Town Hall anggota
+                    </p>
+                </div>
+                <span class="text-xs bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-lg font-bold">
+                    45 Members
+                </span>
+            </div>
+
+            <div class="space-y-4">
+
+                @foreach([
+                    ['TH18', 12, 27, 'bg-amber-500'],
+                    ['TH17', 10, 22, 'bg-indigo-500'],
+                    ['TH16', 8, 18, 'bg-violet-500'],
+                    ['TH15', 7, 16, 'bg-blue-500'],
+                    ['TH14', 5, 11, 'bg-emerald-500'],
+                    ['TH13', 3, 6, 'bg-rose-500'],
+                ] as $th)
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="font-bold text-slate-700">{{ $th[0] }}</span>
+                            <span class="text-slate-500">{{ $th[1] }} Members ({{ $th[2] }}%)</span>
+                        </div>
+
+                        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="{{ $th[3] }} h-full rounded-full"
+                                 style="width:{{ $th[2] }}%">
+                            </div>
+                        </div>
                     </div>
 
                 @endforeach
 
             </div>
+        </div>
 
-            
+
+        {{-- TOP PLAYERS --}}
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+
+            <div class="flex justify-between items-center mb-5">
+                <div>
+                    <h3 class="font-bold text-slate-900">Top Players</h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Anggota dengan kontribusi tertinggi
+                    </p>
+                </div>
+
+                <span class="text-xs text-indigo-600 font-bold">
+                    View All →
+                </span>
+            </div>
+
+            @foreach([
+                ['01', 'Warrior King', 'TH18', '5,820', 'bg-amber-100 text-amber-700'],
+                ['02', 'Dragon Master', 'TH18', '5,640', 'bg-slate-100 text-slate-700'],
+                ['03', 'Dark Legend', 'TH17', '5,420', 'bg-orange-100 text-orange-700'],
+                ['04', 'Shadow Hunter', 'TH17', '5,210', 'bg-indigo-100 text-indigo-700'],
+                ['05', 'Clash Hero', 'TH16', '4,980', 'bg-emerald-100 text-emerald-700'],
+            ] as $player)
+
+                <div class="flex items-center gap-3 py-3 border-b border-slate-100 last:border-0">
+
+                    <div class="w-9 h-9 rounded-xl {{ $player[4] }} flex items-center justify-center text-xs font-black">
+                        {{ $player[0] }}
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold text-slate-800 truncate">
+                            {{ $player[1] }}
+                        </p>
+                        <p class="text-xs text-slate-400">
+                            {{ $player[2] }}
+                        </p>
+                    </div>
+
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-slate-800">
+                            {{ $player[3] }}
+                        </p>
+                        <p class="text-[10px] text-slate-400">Trophies</p>
+                    </div>
+
+                </div>
+
+            @endforeach
 
         </div>
 
     </div>
+
+
+    {{-- RECENT WAR --}}
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+
+        <div class="flex justify-between items-center mb-5">
+            <div>
+                <h3 class="font-bold text-slate-900">Recent Clan Wars</h3>
+                <p class="text-xs text-slate-500 mt-1">
+                    Riwayat pertandingan clan
+                </p>
+            </div>
+            <span class="text-xs font-bold text-indigo-600">
+                War History →
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+
+                <thead>
+                    <tr class="text-xs uppercase text-slate-400 border-b border-slate-100">
+                        <th class="py-3 font-semibold">Opponent</th>
+                        <th class="py-3 font-semibold text-center">Our Stars</th>
+                        <th class="py-3 font-semibold text-center">Enemy Stars</th>
+                        <th class="py-3 font-semibold text-center">Destruction</th>
+                        <th class="py-3 font-semibold text-right">Result</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+
+                    @foreach([
+                        ['Dragon Force', 45, 39, '98.4%', 'Victory'],
+                        ['Night Raiders', 41, 43, '92.6%', 'Defeat'],
+                        ['Elite Warriors', 44, 44, '96.8%', 'Draw'],
+                        ['Dark Alliance', 45, 38, '99.2%', 'Victory'],
+                    ] as $war)
+
+                        <tr>
+                            <td class="py-4 font-semibold text-slate-800">
+                                {{ $war[0] }}
+                            </td>
+
+                            <td class="py-4 text-center font-bold">
+                                {{ $war[1] }}
+                            </td>
+
+                            <td class="py-4 text-center font-bold text-slate-500">
+                                {{ $war[2] }}
+                            </td>
+
+                            <td class="py-4 text-center text-slate-600">
+                                {{ $war[3] }}
+                            </td>
+
+                            <td class="py-4 text-right">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold
+                                    {{ $war[4] === 'Victory'
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : ($war[4] === 'Defeat'
+                                            ? 'bg-rose-50 text-rose-700'
+                                            : 'bg-amber-50 text-amber-700') }}">
+                                    {{ $war[4] }}
+                                </span>
+                            </td>
+                        </tr>
+
+                    @endforeach
+
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
 </div>
 
+@endsection
 
-<x-modal id="labelModal" title="Daftar Akun" size="3xl">
-
-    <div class="flex justify-between items-center mb-4">
-
-        <p id="labelDesc" class="text-sm text-slate-500"></p>
-
-        <span id="labelCount"
-              class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-sm font-medium">
-            0 akun
-        </span>
-
-    </div>
-
-    <div class="overflow-x-auto">
-
-        <table class="w-full text-sm">
-
-            <thead class="bg-slate-50">
-
-                <tr>
-                    <th class="px-4 py-3 text-left">Nama</th>
-                    <th class="px-4 py-3 text-left">Tag</th>
-                    <th class="px-4 py-3 text-left">TH</th>
-                </tr>
-
-            </thead>
-
-            <tbody id="labelAccounts"></tbody>
-
-        </table>
-
-    </div>
-
-</x-modal>
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function () {
 
-        const labels = @json($labels);
+    const canvas = document.getElementById('warChart');
 
-        document.querySelectorAll('[data-modal-target="labelModal"]').forEach(card => {
+    if (!canvas) return;
 
-            card.addEventListener('click', () => {
+    new Chart(canvas, {
+        type: 'bar',
 
-                const label = card.dataset.label;
+        data: {
+            labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
 
-                const data = labels[label] ?? [];
-
-                // set title text
-                document.querySelector('#labelModal h3').innerText =
-                    'Daftar Akun - ' + label.toUpperCase();
-
-                // set count
-                document.getElementById('labelCount').innerText =
-                    data.length + ' akun';
-
-                // set description
-                document.getElementById('labelDesc').innerText =
-                    'Total akun dengan label: ' + label;
-
-                // render table
-                const tbody = document.getElementById('labelAccounts');
-
-                const wrapper = document.querySelector('#labelModal table').parentElement;
-
-                if (!data || data.length === 0) {
-
-                    // sembunyikan tabel + header
-                    wrapper.innerHTML = `
-                        <div class="text-center py-10 text-slate-500">
-                            Tidak ada data untuk label ini
-                        </div>
-                    `;
-
-                } else {
-
-                    // kembalikan struktur tabel kalau ada data
-                    wrapper.innerHTML = `
-                        <table class="w-full text-sm">
-                            <thead class="bg-slate-50">
-                                <tr>
-                                    <th class="px-4 py-3 text-left">Nama</th>
-                                    <th class="px-4 py-3 text-left">Tag</th>
-                                    <th class="px-4 py-3 text-left">TH</th>
-                                </tr>
-                            </thead>
-                            <tbody id="labelAccounts"></tbody>
-                        </table>
-                    `;
-
-                    const newTbody = document.getElementById('labelAccounts');
-
-                    newTbody.innerHTML = data.map(item => `
-                        <tr class="border-b">
-                            <td class="px-4 py-3">${item.name}</td>
-                            <td class="px-4 py-3 font-mono">${item.tag}</td>
-                            <td class="px-4 py-3">TH ${item.town_hall}</td>
-                        </tr>
-                    `).join('');
+            datasets: [
+                {
+                    label: 'Victory',
+                    data: [8, 10, 7, 12, 9, 11],
+                    backgroundColor: '#10b981',
+                    borderRadius: 6,
+                },
+                {
+                    label: 'Defeat',
+                    data: [2, 1, 3, 1, 2, 1],
+                    backgroundColor: '#f43f5e',
+                    borderRadius: 6,
                 }
+            ]
+        },
 
-                // open modal (punya kamu sudah ada)
-                openModal('labelModal');
-            });
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
 
-        });
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 8,
+                        padding: 20
+                    }
+                }
+            },
 
+            scales: {
+                x: {
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9' },
+                    ticks: { precision: 0 }
+                }
+            }
+        }
     });
-</script>
 
-@endsection
+});
+</script>
+@endpush
