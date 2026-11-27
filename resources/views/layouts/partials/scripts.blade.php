@@ -226,3 +226,9 @@
         }
     });
 </script>
+
+<script>
+    if (localStorage.getItem('coc_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+</script>

@@ -10,6 +10,14 @@
             'title' => 'Menu Utama',
             'items' => [
                 [
+                    'key'      => 'dashboard',
+                    'label'    => 'Dashboard',
+                    'url'      => $resolveRouteUrl('dashboard', [], '/dashboard'),
+                    'active'   => request()->routeIs('dashboard'),
+                    'icon'     => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+                    'children' => [],
+                ],
+                [
                     'key'      => 'accounts',
                     'label'    => 'Daftar Akun',
                     'url'      => $resolveRouteUrl('accounts.index', [], '/accounts'),
@@ -37,14 +45,6 @@
                             'active' => request()->routeIs('clans.rotation.*'),
                         ],
                     ],
-                ],
-                [
-                    'key'      => 'perang-liga',
-                    'label'    => 'Perang Liga',
-                    'url'      => $resolveRouteUrl('perang-liga', [], '/perang-liga'),
-                    'active'   => request()->routeIs('perang-liga*'),
-                    'icon'     => 'M12 15l-3.5 2 .9-4.1L6 10l4.2-.4L12 5.8l1.8 3.8 4.2.4-3.4 2.9.9 4.1z',
-                    'children' => [],
                 ],
                 [
                     'key'      => 'grouping',
@@ -81,30 +81,45 @@
             'title' => 'Pengaturan',
             'items' => [
                 [
-                    'key'      => 'profile',
-                    'label'    => 'Setting Profile',
-                    'url'      => Route::has('profile.edit')
-                        ? route('profile.edit')
-                        : $resolveRouteUrl('profile.index', [], '/profile'),
-                    'active'   => request()->routeIs('profile.*'),
-                    'icon'     => 'M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-                    'children' => [],
-                ],
-                [
-                    'key'      => 'help',
-                    'label'    => 'Bantuan',
-                    'url'      => Route::has('help.index')
-                        ? route('help.index')
-                        : $resolveRouteUrl('bantuan', [], '/bantuan'),
-                    'active'   => request()->routeIs('help.*') || request()->routeIs('bantuan*'),
-                    'icon'     => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-                    'children' => [],
+                    'key'      => 'settings',
+                    'label'    => 'Pengaturan',
+                    'url'      => '#',
+                    'active'   => request()->routeIs('profile.*') || request()->routeIs('help.*') || request()->routeIs('bantuan*') || request()->routeIs('manage.*'),
+                    'icon'     => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+                    'children' => [
+                        [
+                            'label'  => 'Pengaturan Profile',
+                            'url'    => Route::has('profile.edit')
+                                ? route('profile.edit')
+                                : $resolveRouteUrl('profile.index', [], '/profile'),
+                            'active' => request()->routeIs('profile.*'),
+                        ],
+                        [
+                            'label'  => 'Bantuan',
+                            'url'    => Route::has('help.index')
+                                ? route('help.index')
+                                : $resolveRouteUrl('bantuan', [], '/bantuan'),
+                            'active' => request()->routeIs('help.*') || request()->routeIs('bantuan*'),
+                        ],
+                        [
+                            'label'  => 'Manage Akun Clan',
+                            'url'    => Route::has('manage.index')
+                                ? route('manage.index')
+                                : $resolveRouteUrl('clans.index', [], '/clans'),
+                            'active' => request()->routeIs('manage.*'),
+                        ],
+                        [
+                            'label'  => 'Manage Sistem',
+                            'url'    => $resolveRouteUrl('system.manage', [], '/system/manage'),
+                            'active' => request()->routeIs('system.*'),
+                        ],
+                    ],
                 ],
             ],
         ],
     ];
 
-    $urlHome     = $resolveRouteUrl('accounts.index', [], '/accounts');
+    $urlHome     = $resolveRouteUrl('dashboard', [], '/dashboard');
     $hasApiToken = !empty(config('services.clash_of_clans.token'));
 @endphp
 
@@ -137,7 +152,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
             </svg>
         </button>
-        
     </div>
 
     <!-- Navigasi Menu & Submenu -->
@@ -169,7 +183,6 @@
                                     {{ $menu['label'] }}
                                 </span>
                             </button>
-                            
                         @else
                             <a href="{{ $menu['url'] }}"
                                class="sidebar-nav-link group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {{ $menu['active'] ? 'is-active bg-indigo-600 text-white shadow-md shadow-indigo-600/25' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">

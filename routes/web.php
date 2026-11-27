@@ -8,6 +8,7 @@ use App\Http\Controllers\CocSyncController;
 use App\Http\Controllers\CocWarRotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DefenseGapController;
+use App\Http\Controllers\SystemManageController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -63,3 +64,8 @@ Route::prefix('classifications')->name('classifications.')->group(function () {
 
 // 7. Pengelompokan Akun (TH Sama & TH Sama + Pertahanan Identik)
 Route::get('/grouping', [CocGroupingController::class, 'index'])->name('grouping.index');
+
+Route::prefix('system')->name('system.')->group(function () {
+    Route::get('/manage', [SystemManageController::class, 'index'])->name('manage');
+    Route::post('/reset-data', [SystemManageController::class, 'resetAllData'])->name('reset-data');
+});

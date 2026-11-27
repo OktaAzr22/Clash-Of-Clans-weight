@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title', 'Supercell Account Manager') - CoC Manager</title>
+<title>@yield('title', 'Clash Of Clans') - CoC Manager</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,12 +19,21 @@
     })();
 </script>
 
+
 @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 @else
     <script src="https://cdn.tailwindcss.com"></script>
 @endif
+<script>
+    tailwind.config = {
+        darkMode: 'class',
+    };
 
+    if (localStorage.getItem('coc_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+</script>
 <style>
     .sidebar-scroll::-webkit-scrollbar { width: 5px; }
     .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }

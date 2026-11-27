@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-100">
+<html lang="id" class="h-full bg-slate-100 dark:bg-slate-950">
 <head>
     @include('layouts.partials.head')
 </head>
-<body class="h-full text-slate-800 antialiased selection:bg-indigo-600 selection:text-white font-['Inter']">
+<body class="h-full bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-indigo-600 selection:text-white font-['Inter'] transition-colors duration-200">
     <x-loading-indicator />
 
-    <div class="min-h-screen flex bg-slate-100">
+    <div class="min-h-screen flex bg-slate-100 dark:bg-slate-950 transition-colors duration-200">
         @include('layouts.partials.sidebar')
 
         <div class="flex-1 flex flex-col min-w-0">
