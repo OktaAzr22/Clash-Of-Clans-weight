@@ -56,19 +56,27 @@
 </div>
 
 @if ($mainClans->isEmpty() || $fodderClans->isEmpty())
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h2 class="font-bold text-amber-950 text-base">Peran Clan Belum Dikonfigurasi</h2>
-            <p class="text-xs sm:text-sm text-amber-800 mt-1">
-                Tandai terlebih dahulu mana <strong>3 Clan Utama</strong> (seperti <em>Rama Streak</em>) dan mana <strong>10 Clan Tumbal</strong> dari daftar clan tersimpan.
-            </p>
-        </div>
-        <button type="button"
-                onclick="openModal('clanRolesModal')"
-                class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0">
-            Atur Sekarang
-        </button>
+    <div class="mb-6 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-6 py-12 text-center flex flex-col items-center justify-center transition-colors">
+    <div class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+        </svg>
     </div>
+
+    <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+        Peran Clan Belum Dikonfigurasi
+    </h2>
+
+    <p class="mt-1.5 max-w-md text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+        Tentukan terlebih dahulu mana <strong class="font-semibold text-slate-700 dark:text-slate-200">3 Clan Utama</strong> (seperti <em>Rama Streak</em>) dan mana <strong class="font-semibold text-slate-700 dark:text-slate-200">Clan Tumbal</strong> dari daftar clan tersimpan.
+    </p>
+
+    <button type="button"
+            onclick="openModal('clanRolesModal')"
+            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 shadow-xs transition cursor-pointer">
+        <span>Atur Sekarang</span>
+    </button>
+</div>
 @elseif ($rotationsByMain->isEmpty())
     <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center mb-6 shadow-sm">
         <h2 class="font-extrabold text-slate-900 text-lg">Jadwal Siklus #1 Belum Digenerate</h2>
@@ -368,55 +376,92 @@
 @endsection
 
 @push('modals')
-{{-- Modal 1: Atur 3 Clan Utama & 10 Clan Tumbal --}}
+{{-- Modal 1: Atur Clan Utama & Clan Tumbal --}}
 <x-modal id="clanRolesModal"
-         title="Atur 3 Clan Utama & 10 Clan Tumbal"
+         title="Atur Clan Utama & Clan Tumbal"
          subtitle="Tentukan peran clan yang sudah tersimpan di database."
          size="lg">
-    <form id="formClanRoles" method="POST" action="{{ route('clans.rotation.roles') }}" class="max-h-[65vh] overflow-y-auto">
-        @csrf
-        <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 sticky top-0">
-                <tr>
-                    <th class="px-4 py-2.5">Nama Clan</th>
-                    <th class="px-4 py-2.5 w-44">Peran Rotasi</th>
-                    <th class="px-4 py-2.5 w-44">Label Pendek</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-                @foreach ($allClans as $c)
+
+    @if ($allClans->isEmpty())
+        <div class="my-2 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 px-6 py-10 text-center flex flex-col items-center justify-center">
+            <div class="mx-auto mb-3.5 grid h-12 w-12 place-items-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                </svg>
+            </div>
+
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                Belum Ada Clan Tersimpan
+            </h3>
+
+            <p class="mt-1 max-w-md text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                Database clan masih kosong. Silakan cari dan simpan <strong class="font-semibold text-slate-700 dark:text-slate-200">#TAG</strong> clan terlebih dahulu sebelum mengatur peran rotasi.
+            </p>
+
+            <a href="{{ route('clans.index') }}"
+               class="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 shadow-xs transition">
+                <span>+ Tambah / Impor Clan</span>
+            </a>
+        </div>
+    @else
+        <form id="formClanRoles" method="POST" action="{{ route('clans.rotation.roles') }}" class="max-h-[65vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            @csrf
+            <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 sticky top-0 z-10">
                     <tr>
-                        <td class="px-4 py-2.5">
-                            <div class="font-bold text-slate-900">{{ $c->name }}</div>
-                            <div class="font-mono text-[11px] text-slate-500">{{ $c->tag }}</div>
-                        </td>
-                        <td class="px-4 py-2.5">
-                            <select name="roles[{{ $c->id }}]" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white">
-                                <option value="general" @selected($c->clan_role === 'general')>Umum (Tidak Ikut)</option>
-                                <option value="main" @selected($c->clan_role === 'main')>Clan Utama (Streak)</option>
-                                <option value="fodder" @selected($c->clan_role === 'fodder')>Clan Tumbal</option>
-                            </select>
-                        </td>
-                        <td class="px-4 py-2.5">
-                            <input type="text"
-                                   name="labels[{{ $c->id }}]"
-                                   value="{{ $c->short_label }}"
-                                   placeholder="Misal: Tumbal 01"
-                                   class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
-                        </td>
+                        <th class="px-4 py-2.5">Nama Clan</th>
+                        <th class="px-4 py-2.5 w-44">Peran Rotasi</th>
+                        <th class="px-4 py-2.5 w-44">Label Pendek</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </form>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    @foreach ($allClans as $c)
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                            <td class="px-4 py-2.5">
+                                <div class="font-bold text-slate-900 dark:text-white">{{ $c->name }}</div>
+                                <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ $c->tag }}</div>
+                            </td>
+                            <td class="px-4 py-2.5">
+                                <select name="roles[{{ $c->id }}]"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="general" @selected($c->clan_role === 'general')>Umum (Tidak Ikut)</option>
+                                    <option value="main" @selected($c->clan_role === 'main')>Clan Utama (Streak)</option>
+                                    <option value="fodder" @selected($c->clan_role === 'fodder')>Clan Tumbal</option>
+                                </select>
+                            </td>
+                            <td class="px-4 py-2.5">
+                                <input type="text"
+                                       name="labels[{{ $c->id }}]"
+                                       value="{{ $c->short_label }}"
+                                       placeholder="Misal: Tumbal 01"
+                                       class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </form>
+    @endif
 
     <x-slot:footer>
-        <button type="button" onclick="closeModal('clanRolesModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">
-            Batal
-        </button>
-        <button type="submit" form="formClanRoles" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-lg">
-            Simpan Peran
-        </button>
+        @if ($allClans->isEmpty())
+            <button type="button"
+                    onclick="closeModal('clanRolesModal')"
+                    class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                Tutup
+            </button>
+        @else
+            <button type="button"
+                    onclick="closeModal('clanRolesModal')"
+                    class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                Batal
+            </button>
+            <button type="submit"
+                    form="formClanRoles"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-xs transition cursor-pointer">
+                Simpan Peran
+            </button>
+        @endif
     </x-slot:footer>
 </x-modal>
 

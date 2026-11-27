@@ -39,12 +39,7 @@
 
 <!-- Daftar Clan Tersimpan -->
 <div id="clan-tersimpan">
-    <div class="flex items-center justify-between mb-3">
-        <div>
-            <h2 class="text-base font-bold text-slate-900">Daftar Clan Tersimpan ({{ $savedClans->count() }})</h2>
-            <p class="text-xs text-slate-500">Klik <strong>Kelola Detail</strong> untuk mengatur catatan dan komposisi akun lokal, atau <strong>Live API</strong> untuk membuka data terbaru di modal.</p>
-        </div>
-    </div>
+    
 
     @if ($savedClans->isEmpty())
         <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center">
@@ -59,6 +54,13 @@
             </p>
         </div>
     @else
+
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Daftar Clan Tersimpan ({{ $savedClans->count() }})</h2>
+                <p class="text-xs text-slate-500">Klik <strong>Kelola Detail</strong> untuk mengatur catatan dan komposisi akun lokal, atau <strong>Live API</strong> untuk membuka data terbaru di modal.</p>
+            </div>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach ($savedClans as $item)
                 <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
