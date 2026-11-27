@@ -5,10 +5,10 @@
      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-3 sm:p-5 opacity-0 transition-opacity duration-200">
 
     <div data-modal-panel="true"
-         class="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden opacity-0 scale-95 translate-y-3 transition-all duration-200">
+         class="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden opacity-0 scale-95 translate-y-3 transition-all duration-200">
 
         <!-- Header Modal (Sticky Top) -->
-        <div class="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <div class="px-5 sm:px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white shadow-sm shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
@@ -16,15 +16,15 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Upload & Sinkronisasi JSON Export</h2>
-                    <p class="text-xs text-slate-500 truncate">Perbarui level bangunan akun terdaftar dari file <code>.json</code> in-game.</p>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">Upload & Sinkronisasi JSON Export</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Perbarui level bangunan akun dari file <code>.json</code> in-game (akun baru otomatis diambil dari API).</p>
                 </div>
             </div>
 
             <button type="button"
                     onclick="SyncJsonModal.close()"
                     aria-label="Tutup modal"
-                    class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 transition shrink-0">
+                    class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
@@ -34,16 +34,16 @@
         <!-- Body Modal (Scrollable) -->
         <div id="syncModalScrollBody" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
 
-            <!-- BAGIAN UPLOAD (Otomatis hilang saat hasil JSON muncul) -->
+            <!-- BAGIAN UPLOAD -->
             <div id="syncJsonUploadSection" class="space-y-4">
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-indigo-50/60 border border-indigo-100 rounded-xl px-4 py-3">
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/70 rounded-xl px-4 py-3">
                     Unggah file <code>.json</code> hasil export dari <strong>Supercell JSON Data Collector</strong>.
-                    Akun yang <code>#TAG</code>-nya sudah terdaftar di database lokal akan diperbarui otomatis jika ada kenaikan level; jika belum ada di DB akan diberi tahu.
+                    Akun yang sudah terdaftar akan diperbarui otomatis; jika <code>#TAG</code> belum ada di database, nama & profilnya langsung ditarik otomatis dari CoC API.
                 </p>
 
                 <!-- Alert Error -->
-                <div id="syncModalErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-4 text-xs sm:text-sm text-rose-800">
-                    <div class="font-bold text-rose-900">Gagal Memproses File JSON</div>
+                <div id="syncModalErrorBox" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 p-4 text-xs sm:text-sm text-rose-800 dark:text-rose-200">
+                    <div class="font-bold text-rose-900 dark:text-rose-100">Gagal Memproses File JSON</div>
                     <p id="syncModalErrorText" class="mt-1"></p>
                 </div>
 
@@ -51,17 +51,17 @@
                 <form id="syncJsonModalForm" method="POST" action="{{ route('sync.process') }}" enctype="multipart/form-data" data-no-loader>
                     @csrf
                     <div class="mb-4">
-                        <label for="syncJsonFileInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                        <label for="syncJsonFileInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                             Pilih File JSON (.json)
                         </label>
                         <input id="syncJsonFileInput" type="file" name="json_file" accept=".json,application/json" required
-                               class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-300 rounded-xl p-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                               class="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-indigo-50 dark:file:bg-indigo-950 file:text-indigo-700 dark:file:text-indigo-300 hover:file:bg-indigo-100 border border-slate-300 dark:border-slate-700 rounded-xl p-1.5 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5">
                         <button type="button"
                                 onclick="SyncJsonModal.close()"
-                                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                                class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition">
                             Tutup
                         </button>
                         <button type="submit"
@@ -77,7 +77,7 @@
                 </form>
             </div>
 
-            <!-- Wadah Hasil Sinkronisasi (Muncul Otomatis Setelah Upload) -->
+            <!-- Wadah Hasil Sinkronisasi -->
             <div id="syncModalReportContainer" class="hidden space-y-4"></div>
         </div>
     </div>
@@ -180,7 +180,6 @@ const SyncJsonModal = {
 
             this.lastFile = file;
 
-            // Sembunyikan form upload & tombol "Proses & Sinkronkan Sekarang"
             if (uploadSection) uploadSection.classList.add('hidden');
 
             if (reportContainer && data.html) {
@@ -228,92 +227,46 @@ const SyncJsonModal = {
         await this.processFile(this.lastFile);
     },
 
-    toggleQuickRegister(tag) {
-        const card = document.querySelector(`[data-sync-row-tag="${CSS.escape(tag)}"]`);
-        if (!card) return;
-        const formBox = card.querySelector('[data-quick-register-box]');
-        if (!formBox) return;
-
-        formBox.classList.toggle('hidden');
-        if (!formBox.classList.contains('hidden')) {
-            const nameInput = formBox.querySelector('input[name="name"]');
-            if (nameInput) nameInput.focus();
-        }
-    },
-
-    async submitQuickRegister(event, formEl) {
-        event.preventDefault();
-
-        const submitBtn = formEl.querySelector('button[type="submit"]');
-        const errorText = formEl.querySelector('[data-quick-register-error]');
-        const tag = formEl.querySelector('input[name="tag"]').value;
-
-        if (errorText) {
-            errorText.classList.add('hidden');
-            errorText.textContent = '';
-        }
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Menyimpan...';
-        }
-
-        const formData = new FormData(formEl);
-        formData.append('_token', this.getCsrfToken());
+    async quickRegisterFromApi(tag, btnEl) {
+        const originalText = btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.textContent = 'Mengambil API...';
 
         try {
-            const response = await fetch(formEl.action, {
+            const response = await fetch("{{ route('sync.quick-api') }}", {
                 method: 'POST',
                 headers: {
+                    'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': this.getCsrfToken(),
                 },
-                body: formData,
+                body: JSON.stringify({ tag }),
             });
 
             const data = await response.json();
 
             if (!response.ok || !data.ok) {
-                const firstErr = data.errors
-                    ? Object.values(data.errors).flat()[0]
-                    : (data.message || 'Gagal mendaftarkan akun.');
-                throw new Error(firstErr);
+                throw new Error(data.message || 'Gagal mengambil data akun dari CoC API.');
             }
 
             this.hasUpdatedData = true;
 
             if (window.showToast) {
-                showToast(data.message || `Akun ${tag} berhasil didaftarkan!`, 'success');
+                showToast(data.message || `Akun ${tag} berhasil diambil dari API!`, 'success');
             }
 
-            // Jika file JSON masih tersimpan di memori, langsung sync ulang otomatis
-            // agar level bangunan akun yang baru didaftarkan langsung terisi!
             if (this.lastFile) {
                 await this.processFile(this.lastFile);
-            } else {
-                const card = document.querySelector(`[data-sync-row-tag="${CSS.escape(tag)}"]`);
-                if (card) {
-                    card.className = 'p-3.5 rounded-xl border bg-emerald-50/70 border-emerald-200';
-                    card.innerHTML = `
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <span class="font-mono font-bold text-sm text-slate-900">${tag}</span>
-                                <span class="ml-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">Terdaftar</span>
-                                <p class="text-xs text-emerald-800 mt-1">${data.message || 'Akun berhasil didaftarkan ke database.'}</p>
-                            </div>
-                        </div>
-                    `;
-                }
             }
         } catch (err) {
-            if (errorText) {
-                errorText.textContent = err.message || 'Terjadi kesalahan.';
-                errorText.classList.remove('hidden');
+            if (window.showToast) {
+                showToast(err.message || 'Gagal menghubungi CoC API.', 'error');
+            } else {
+                alert(err.message || 'Gagal menghubungi CoC API.');
             }
-        } finally {
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Simpan & Sync';
-            }
+            btnEl.disabled = false;
+            btnEl.innerHTML = originalText;
         }
     },
 

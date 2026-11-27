@@ -54,6 +54,7 @@ Route::prefix('accounts')->name('accounts.')->group(function () {
 // 5. Sinkronisasi JSON Base
 Route::get('/sync-json', fn () => redirect()->route('accounts.index'));
 Route::post('/sync-json', [CocSyncController::class, 'process'])->name('sync.process');
+Route::post('/sync-json/quick-api', [CocSyncController::class, 'quickRegisterFromApi'])->name('sync.quick-api');
 
 // 6. Klasifikasi Bangunan Khusus (DB MySQL)
 Route::prefix('classifications')->name('classifications.')->group(function () {
