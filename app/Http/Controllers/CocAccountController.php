@@ -57,6 +57,17 @@ class CocAccountController extends Controller
             ->orderByDesc('town_hall_level')
             ->pluck('town_hall_level');
 
+        $warFilter = $request->input('war_filter', 'all');
+
+if ($warFilter === 'roster') {
+    $query->where('is_war_roster', true);
+} elseif ($warFilter === 'needs_update') {
+    $query->where('needs_mineral_update', true);
+}
+
+$warRosterCount = CocAccount::where('is_war_roster', true)->count();
+$needsMineralUpdateCount = CocAccount::where('needs_mineral_update', true)->count();
+
         return view('accounts.index', compact('accounts', 'search', 'thFilter', 'availableTh'));
     }
 
@@ -277,4 +288,137 @@ class CocAccountController extends Controller
             'account_id' => $account->id,
         ]);
     }
+
+    public function toggleWarRoster(Request $request, CocAccount $account)
+{
+    $account->is_war_roster = !$account->is_war_roster;
+
+    // Jika dikeluarkan dari list war, bersihkan flag pengingat update mineral
+    if (!$account->is_war_roster) {
+        $account->needs_mineral_update = false;
+    }
+
+    $account->save();
+
+    $statusLabel = $account->is_war_roster ? 'masuk list Ikut War' : 'diubah ke Cadangan';
+    $message = "Akun {$account->name} ({$account->tag}) {$statusLabel}.";
+
+    if ($request->expectsJson() || $request->ajax()) {
+        return response()->json([
+            'ok'                   => true,
+            'is_war_roster'        => $account->is_war_roster,
+            'needs_mineral_update' => $account->needs_mineral_update,
+            'message'              => $message,
+        ]);
+    }
+
+    return back()->with('success', $message);
+}
+
+public function updateWarMineral(Request $request, CocAccount $account)
+{
+    $rawGe = preg_replace('/\D/', '', (string) $request->input('war_mineral_ge', ''));
+    $rawDe = preg_replace('/\D/', '', (string) $request->input('war_mineral_de', ''));
+
+    if ($rawGe === '') {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Nominal mineral Gold/Elixir wajib diisi (contoh: 1000000).',
+            ], 422);
+        }
+        return back()->with('error', 'Nominal mineral Gold/Elixir wajib diisi.');
+    }
+
+    $geValue = (int) $rawGe;
+    $deValue = $rawDe !== '' ? (int) $rawDe : null;
+
+    $account->update([
+        'war_mineral_ge'       => $geValue,
+        'war_mineral_de'       => $deValue,
+        'needs_mineral_update' => false,
+        'mineral_updated_at'   => now(),
+    ]);
+
+    $twinCount = 0;
+
+    // Opsi: terapkan nilai mineral yang sama ke akun kembar (TH sama & jumlah/signature item pertahanan identik)
+    if ($request->boolean('apply_to_twins') && $account->town_hall_level) {
+        $account->loadMissing('items');
+        $baseSig = $account->items
+            ->sortBy('data_id')
+            ->map(fn ($i) => "{$i->data_id}:{$i->level}:{$i->count}")
+            ->implode('|');
+
+        if ($baseSig !== '') {
+            $candidates = CocAccount::with('items')
+                ->where('id', '!=', $account->id)
+                ->where('town_hall_level', $account->town_hall_level)
+                ->get();
+
+            foreach ($candidates as $cand) {
+                $candSig = $cand->items
+                    ->sortBy('data_id')
+                    ->map(fn ($i) => "{$i->data_id}:{$i->level}:{$i->count}")
+                    ->implode('|');
+
+                if ($candSig === $baseSig) {
+                    $cand->update([
+                        'war_mineral_ge'       => $geValue,
+                        'war_mineral_de'       => $deValue,
+                        'needs_mineral_update' => false,
+                        'mineral_updated_at'   => now(),
+                    ]);
+                    $twinCount++;
+                }
+            }
+        }
+    }
+
+    $formattedGe = number_format($geValue, 0, ',', '.');
+    $formattedDe = $deValue !== null ? number_format($deValue, 0, ',', '.') : null;
+    $message = "Mineral {$account->name} diperbarui menjadi {$formattedGe}"
+        . ($formattedDe ? " (DE: {$formattedDe})" : '')
+        . ($twinCount > 0 ? " + {$twinCount} akun kembar ikut diperbarui." : '.');
+
+    if ($request->expectsJson() || $request->ajax()) {
+        return response()->json([
+            'ok'             => true,
+            'message'        => $message,
+            'war_mineral_ge' => $geValue,
+            'war_mineral_de' => $deValue,
+            'formatted_ge'   => $formattedGe,
+            'formatted_de'   => $formattedDe,
+            'twin_count'     => $twinCount,
+        ]);
+    }
+
+    return back()->with('success', $message);
+}
+
+public function bulkWarRoster(Request $request)
+{
+    $request->validate([
+        'account_ids'   => ['required', 'array', 'min:1'],
+        'account_ids.*' => ['integer', 'exists:coc_accounts,id'],
+        'is_war_roster' => ['required', 'boolean'],
+    ]);
+
+    $isRoster = $request->boolean('is_war_roster');
+    $payload = ['is_war_roster' => $isRoster];
+
+    if (!$isRoster) {
+        $payload['needs_mineral_update'] = false;
+    }
+
+    $affected = CocAccount::whereIn('id', $request->input('account_ids'))->update($payload);
+    $label = $isRoster ? 'Ikut War' : 'Cadangan';
+    $message = "{$affected} akun berhasil ditandai sebagai {$label}.";
+
+    if ($request->expectsJson() || $request->ajax()) {
+        return response()->json(['ok' => true, 'message' => $message]);
+    }
+
+    return back()->with('success', $message);
+}
 }

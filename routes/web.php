@@ -9,6 +9,7 @@ use App\Http\Controllers\CocWarRotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DefenseGapController;
 use App\Http\Controllers\SystemManageController;
+use App\Http\Controllers\MineralComparisonController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -44,6 +45,9 @@ Route::prefix('accounts')->name('accounts.')->group(function () {
     Route::post('/', [CocAccountController::class, 'store'])->name('store');
     Route::post('/quick-store', [CocAccountController::class, 'quickStore'])->name('quick-store');
     Route::post('/fetch-player-api', [CocAccountController::class, 'fetchPlayerFromApi'])->name('fetch-player-api');
+    Route::post('/bulk-war-roster', [CocAccountController::class, 'bulkWarRoster'])->name('bulk-war-roster');
+    Route::post('/{account}/toggle-war-roster', [CocAccountController::class, 'toggleWarRoster'])->name('toggle-war-roster');
+    Route::post('/{account}/update-mineral', [CocAccountController::class, 'updateWarMineral'])->name('update-mineral');
 
     Route::get('/{account}', [CocAccountController::class, 'show'])->name('show');
     Route::put('/{account}', [CocAccountController::class, 'update'])->name('update');
@@ -70,3 +74,5 @@ Route::prefix('system')->name('system.')->group(function () {
     Route::get('/manage', [SystemManageController::class, 'index'])->name('manage');
     Route::post('/reset-data', [SystemManageController::class, 'resetAllData'])->name('reset-data');
 });
+Route::get('/mineral-comparison', [MineralComparisonController::class, 'index'])
+    ->name('mineral-comparison.index');

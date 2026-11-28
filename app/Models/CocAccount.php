@@ -20,6 +20,16 @@ class CocAccount extends Model
         'source_timestamp',
         'data_hash',
         'last_synced_at',
+        'is_war_roster',
+        'war_mineral_ge',
+        'war_mineral_de',
+        'needs_mineral_update',
+        'mineral_updated_at',
+        'is_war_roster'        => 'boolean',
+        'war_mineral_ge'       => 'integer',
+        'war_mineral_de'       => 'integer',
+        'needs_mineral_update' => 'boolean',
+        'mineral_updated_at'   => 'datetime',
     ];
 
     protected $casts = [
@@ -46,5 +56,13 @@ class CocAccount extends Model
     public function clan()
     {
         return $this->belongsTo(CocClan::class, 'clan_tag', 'tag');
+    }
+
+    public function getFormattedMineralGeAttribute(): string
+    {
+        if ($this->war_mineral_ge === null) {
+            return '-';
+        }
+        return number_format((int) $this->war_mineral_ge, 0, ',', '.');
     }
 }

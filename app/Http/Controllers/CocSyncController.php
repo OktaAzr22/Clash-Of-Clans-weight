@@ -35,7 +35,7 @@ class CocSyncController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        // Cek apakah ada tag yang belum terdaftar -> otomatis ambil dari CoC API & daftarkan
+        // 1. Auto-register via CoC API jika ada tag yang belum terdaftar
         $autoRegisteredTags = [];
         $apiErrors = [];
 
@@ -52,17 +52,46 @@ class CocSyncController extends Controller
             }
         }
 
-        // Jika ada akun baru yang berhasil diambil dari API, langsung sync ulang JSON-nya
         if (!empty($autoRegisteredTags)) {
             $syncReport = $syncService->syncFromJsonString($rawContent);
         }
 
+        // 2. TRIGGER OTOMATIS: Jika status UPDATED & akun masuk list Ikut War (is_war_roster = true),
+        // tandai needs_mineral_update = true dan siapkan data untuk form input cepat di laporan modal
+        $mineralTriggers = [];
+        $accountsByTag = [];
+
+        $tagsInReport = collect($syncReport['results'] ?? [])
+            ->pluck('tag')
+            ->filter()
+            ->map(fn ($t) => $this->normalizeTag($t))
+            ->unique()
+            ->values();
+
+        if ($tagsInReport->isNotEmpty()) {
+            $accountsByTag = CocAccount::whereIn('tag', $tagsInReport)->get()->keyBy('tag');
+        }
+
+        foreach ($syncReport['results'] ?? [] as $row) {
+            $tag = $this->normalizeTag($row['tag'] ?? '');
+            $account = $accountsByTag->get($tag);
+
+            if ($account && ($row['status'] ?? '') === 'UPDATED' && $account->is_war_roster) {
+                if (!$account->needs_mineral_update) {
+                    $account->needs_mineral_update = true;
+                    $account->save();
+                }
+
+                $mineralTriggers[$tag] = $account;
+            }
+        }
+
         $updated = $syncReport['summary']['updated'] ?? 0;
         $unchanged = $syncReport['summary']['unchanged'] ?? 0;
-        $newCount = count($autoRegisteredTags);
+        $triggerCount = count($mineralTriggers);
 
         $message = "Sinkronisasi selesai ({$updated} diperbarui, {$unchanged} sudah terbaru"
-            . ($newCount > 0 ? ", {$newCount} akun baru otomatis diambil dari API" : '')
+            . ($triggerCount > 0 ? ", {$triggerCount} akun war perlu update mineral" : '')
             . ').';
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -71,6 +100,8 @@ class CocSyncController extends Controller
                 'fileName'           => $file->getClientOriginalName(),
                 'autoRegisteredTags' => $autoRegisteredTags,
                 'apiErrors'          => $apiErrors,
+                'mineralTriggers'    => $mineralTriggers,
+                'accountsByTag'      => $accountsByTag,
             ])->render();
 
             return response()->json([
@@ -83,9 +114,6 @@ class CocSyncController extends Controller
         return back()->with('success', $message);
     }
 
-    /**
-     * Endpoint 1-klik (tanpa form nama/deskripsi) jika ingin retry ambil tag dari CoC API
-     */
     public function quickRegisterFromApi(Request $request)
     {
         $request->validate([
@@ -118,10 +146,7 @@ class CocSyncController extends Controller
 
         $token = config('services.clash_of_clans.token') ?: env('COC_API_TOKEN');
         if (empty($token)) {
-            return [
-                'ok'      => false,
-                'message' => 'Token CoC API belum diisi di .env.',
-            ];
+            return ['ok' => false, 'message' => 'Token CoC API belum diisi di .env.'];
         }
 
         $response = Http::withToken($token)
@@ -129,17 +154,11 @@ class CocSyncController extends Controller
             ->get('https://api.clashofclans.com/v1/players/' . rawurlencode($tag));
 
         if ($response->status() === 404) {
-            return [
-                'ok'      => false,
-                'message' => "Tag {$tag} tidak ditemukan di server CoC.",
-            ];
+            return ['ok' => false, 'message' => "Tag {$tag} tidak ditemukan di server CoC."];
         }
 
         if (!$response->successful()) {
-            return [
-                'ok'      => false,
-                'message' => "Gagal mengambil data {$tag} dari API (HTTP {$response->status()}).",
-            ];
+            return ['ok' => false, 'message' => "Gagal mengambil data {$tag} dari API (HTTP {$response->status()})."];
         }
 
         $player = $response->json();
@@ -155,22 +174,10 @@ class CocSyncController extends Controller
         if (Schema::hasColumn('coc_accounts', 'clan_tag') && isset($player['clan']['tag'])) {
             $payload['clan_tag'] = $player['clan']['tag'];
         }
-        if (Schema::hasColumn('coc_accounts', 'clan_name') && isset($player['clan']['name'])) {
-            $payload['clan_name'] = $player['clan']['name'];
-        }
-        if (Schema::hasColumn('coc_accounts', 'exp_level') && isset($player['expLevel'])) {
-            $payload['exp_level'] = (int) $player['expLevel'];
-        }
-        if (Schema::hasColumn('coc_accounts', 'trophies') && isset($player['trophies'])) {
-            $payload['trophies'] = (int) $player['trophies'];
-        }
 
         $account = CocAccount::firstOrCreate(['tag' => $tag], $payload);
 
-        return [
-            'ok'      => true,
-            'account' => $account,
-        ];
+        return ['ok' => true, 'account' => $account];
     }
 
     private function normalizeTag(string $tag): string
