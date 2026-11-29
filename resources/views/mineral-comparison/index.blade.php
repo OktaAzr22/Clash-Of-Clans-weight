@@ -9,23 +9,26 @@
         <div>
             <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400 mb-1">
                 <span class="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                Analisis Bobot War • Per Town Hall
+                Audit Bobot & Log Mineral • Per Town Hall
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Perbandingan Mineral & Bangunan
+                Perbandingan Semua Akun TH {{ $selectedTh }}
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Bandingkan nilai mineral antar akun pada <strong>Town Hall yang sama</strong> untuk melihat apakah perbedaan berasal dari level bangunan atau perlu pembaruan data.
+                Lihat selisih mineral seluruh akun pada TH yang sama, cek penyebabnya (<strong>Pertahanan</strong> vs <strong>Sumber Daya</strong>), dan catat setiap pembaruan.
             </p>
         </div>
 
-        {{-- Filter Status Akun --}}
+        {{-- Filter Status --}}
         <form method="GET" action="{{ route('mineral-comparison.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="hidden" name="th" value="{{ $selectedTh }}">
+            <input type="hidden" name="cat" value="{{ $category }}">
+            <input type="hidden" name="only_diff" value="{{ $onlyDiff ? '1' : '0' }}">
+
             <select name="scope"
                     onchange="this.form.submit()"
                     class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="all" @selected($scope === 'all')>Semua Akun di TH Ini</option>
+                <option value="all" @selected($scope === 'all')>Semua Akun TH {{ $selectedTh }}</option>
                 <option value="roster" @selected($scope === 'roster')>Hanya Peserta Ikut War</option>
                 <option value="needs_update" @selected($scope === 'needs_update')>
                     Perlu Update Mineral ({{ $needsUpdateTotal }})
@@ -34,11 +37,11 @@
         </form>
     </div>
 
-    {{-- TAB PILIH TOWN HALL --}}
+    {{-- TAB TOWN HALL --}}
     @if ($availableThs->isNotEmpty())
         <div class="flex items-center gap-2 overflow-x-auto pb-1">
             @foreach ($availableThs as $th)
-                <a href="{{ route('mineral-comparison.index', ['th' => $th, 'scope' => $scope]) }}"
+                <a href="{{ route('mineral-comparison.index', ['th' => $th, 'scope' => $scope, 'cat' => $category, 'only_diff' => $onlyDiff ? '1' : '0']) }}"
                    class="shrink-0 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold border transition
                    {{ (int) $selectedTh === (int) $th
                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
@@ -53,261 +56,296 @@
         <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-6 py-12 text-center">
             <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Tidak Ada Akun pada Filter Ini</h2>
             <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Pilih tab Town Hall lain atau ubah filter status di kanan atas.
+                Pilih tab Town Hall lain atau ubah filter di kanan atas.
             </p>
         </div>
     @else
-        {{-- BANNER RINGKASAN KESERAGAMAN MINERAL PADA TH TERPILIH --}}
-        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-            <div class="flex items-start sm:items-center gap-3.5">
-                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $hasMineralDifference ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' }}">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
-                    </svg>
-                </div>
-                <div>
-                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                        Status Mineral TH {{ $selectedTh }} ({{ $accounts->count() }} Akun)
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        @if ($maxMineral === null)
-                            Belum ada nilai mineral yang dimasukkan pada TH {{ $selectedTh }}. Klik <strong>Masukkan Mineral</strong> pada tabel di bawah.
-                        @elseif ($hasMineralDifference)
-                            Terdapat perbedaan nilai mineral pada TH {{ $selectedTh }} (Tertinggi: <strong class="text-amber-600 dark:text-amber-400">{{ number_format($maxMineral, 0, ',', '.') }}</strong> vs Terendah: <strong class="text-slate-700 dark:text-slate-200">{{ number_format($minMineral, 0, ',', '.') }}</strong>). Cek detail selisih bangunan di bawah.
-                        @else
-                            Semua akun yang sudah terisi pada TH {{ $selectedTh }} memiliki nilai mineral seragam (<strong class="text-emerald-600 dark:text-emerald-400">{{ number_format($maxMineral, 0, ',', '.') }}</strong>).
-                        @endif
-                    </p>
-                </div>
-            </div>
-        </div>
+        {{-- BAGIAN 1: RINGKASAN SEMUA AKUN DI TH TERPILIH + KESIMPULAN PENYEBAB PERBEDAAN --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            @foreach ($accountCards as $card)
+                @php
+                    $acc = $card['account'];
+                    $mDiff = $card['mineral_diff'];
+                    $diffsByCat = $card['diff_by_category'];
+                @endphp
+                <div class="rounded-2xl border {{ $acc->needs_mineral_update ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200/80 dark:border-slate-800' }} bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-xs">
+                    <div class="space-y-3">
+                        {{-- Baris Nama, Rank & Toggle Ikut War --}}
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                                        #{{ $card['rank'] }}
+                                    </span>
+                                    <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+                                        {{ $acc->name }}
+                                    </h2>
+                                </div>
+                                <div class="font-mono text-[11px] text-slate-400 mt-0.5">{{ $acc->tag }}</div>
+                            </div>
 
-        {{-- KARTU PERBANDINGAN LANGSUNG: AKUN 1 VS AKUN 2 --}}
-        @if ($accounts->count() >= 2 && $account1 && $account2)
-            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-5 shadow-xs">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                            Bandingkan 2 Akun (TH {{ $selectedTh }})
-                        </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Pilih dua akun untuk melihat penyebab perbedaan mineral berdasarkan susunan bangunan & hero.
-                        </p>
+                            {{-- Tombol Klik Langsung Ikut War / Cadangan + Badge Update Mineral --}}
+                            @include('accounts.partials.war-roster-toggle', ['account' => $acc])
+                        </div>
+
+                        {{-- Kotak Angka Mineral & Selisih vs #1 --}}
+                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/80 p-3 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Mineral (Gold / Elixir)</div>
+                                <div class="font-mono text-lg font-extrabold text-amber-600 dark:text-amber-400">
+                                    {{ $acc->formatted_mineral_ge }}
+                                </div>
+                                @if ($acc->war_mineral_de !== null)
+                                    <div class="font-mono text-[11px] font-bold text-purple-600 dark:text-purple-400">
+                                        DE: {{ number_format($acc->war_mineral_de, 0, ',', '.') }}
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="text-right">
+                                @if ($card['rank'] === 1)
+                                    <span class="inline-block rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-2.5 py-1 text-[11px] font-extrabold">
+                                        Acuan Tertinggi
+                                    </span>
+                                @elseif ($mDiff !== null)
+                                    <span class="inline-block rounded-lg px-2.5 py-1 font-mono text-xs font-extrabold
+                                        {{ $mDiff === 0
+                                            ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300' }}">
+                                        {{ $mDiff === 0 ? 'Sama (0)' : number_format($mDiff, 0, ',', '.') }}
+                                    </span>
+                                @else
+                                    <span class="text-[11px] text-slate-400 italic">Belum diisi</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Skor Pertahanan vs Sumber Daya --}}
+                        @if ($acc->has_json)
+                            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                                <div class="rounded-lg bg-slate-50 dark:bg-slate-800/40 py-1.5 px-2 border border-slate-100 dark:border-slate-800">
+                                    <div class="text-slate-400">Pertahanan</div>
+                                    <div class="font-mono font-extrabold text-slate-800 dark:text-slate-200">{{ $acc->cat_scores['Pertahanan'] }}</div>
+                                </div>
+                                <div class="rounded-lg bg-slate-50 dark:bg-slate-800/40 py-1.5 px-2 border border-slate-100 dark:border-slate-800">
+                                    <div class="text-slate-400">Hero</div>
+                                    <div class="font-mono font-extrabold text-slate-800 dark:text-slate-200">{{ $acc->cat_scores['Hero'] }}</div>
+                                </div>
+                                <div class="rounded-lg bg-slate-50 dark:bg-slate-800/40 py-1.5 px-2 border border-slate-100 dark:border-slate-800">
+                                    <div class="text-slate-400">Sumber Daya</div>
+                                    <div class="font-mono font-extrabold text-slate-800 dark:text-slate-200">{{ $acc->cat_scores['Sumber Daya'] }}</div>
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- Diagnosis / Kesimpulan Penyebab Perbedaan --}}
+                        <div class="rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 p-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <span class="font-extrabold text-indigo-700 dark:text-indigo-300">Analisis: </span>
+                            {{ $card['reason_summary'] }}
+
+                            @if (!empty($diffsByCat['Pertahanan']))
+                                <div class="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
+                                    <strong>Pertahanan beda:</strong> {{ implode(', ', array_slice($diffsByCat['Pertahanan'], 0, 3)) }}{{ count($diffsByCat['Pertahanan']) > 3 ? ' (+' . (count($diffsByCat['Pertahanan']) - 3) . ' lainnya)' : '' }}
+                                </div>
+                            @endif
+
+                            @if (!empty($diffsByCat['Sumber Daya']))
+                                <div class="mt-1 text-[11px] text-sky-700 dark:text-sky-300">
+                                    <strong>Sumber Daya beda:</strong> {{ implode(', ', array_slice($diffsByCat['Sumber Daya'], 0, 2)) }}{{ count($diffsByCat['Sumber Daya']) > 2 ? ' (+' . (count($diffsByCat['Sumber Daya']) - 2) . ' lainnya)' : '' }}
+                                </div>
+                            @endif
+                        </div>
                     </div>
 
-                    <form method="GET" action="{{ route('mineral-comparison.index') }}" class="flex flex-wrap items-center gap-2">
-                        <input type="hidden" name="th" value="{{ $selectedTh }}">
-                        <input type="hidden" name="scope" value="{{ $scope }}">
-
-                        <select name="acc1"
-                                onchange="this.form.submit()"
-                                class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
-                            @foreach ($accounts as $opt)
-                                <option value="{{ $opt->id }}" @selected($account1->id === $opt->id)>
-                                    Akun 1: {{ $opt->name }} ({{ $opt->formatted_mineral_ge }})
-                                </option>
-                            @endforeach
-                        </select>
-
-                        <span class="text-xs font-extrabold text-slate-400">VS</span>
-
-                        <select name="acc2"
-                                onchange="this.form.submit()"
-                                class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
-                            @foreach ($accounts as $opt)
-                                <option value="{{ $opt->id }}" @selected($account2->id === $opt->id)>
-                                    Akun 2: {{ $opt->name }} ({{ $opt->formatted_mineral_ge }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </form>
+                    {{-- Tombol Masukkan / Perbarui Mineral --}}
+                    <div class="pt-1">
+                        <button type="button"
+                                onclick="MineralModal.open({{ $acc->id }}, @js($acc->name), @js($acc->tag), '{{ $acc->war_mineral_ge ?? '' }}', '{{ $acc->war_mineral_de ?? '' }}', @js($acc->last_upgrade_summary ?? ''))"
+                                class="w-full rounded-xl py-2.5 px-4 text-xs font-extrabold transition cursor-pointer
+                                {{ $acc->war_mineral_ge === null
+                                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                                    : ($acc->needs_mineral_update
+                                        ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs'
+                                        : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100') }}">
+                            {{ $acc->war_mineral_ge === null ? '+ Masukkan Mineral' : 'Perbarui Mineral' }}
+                        </button>
+                    </div>
                 </div>
+            @endforeach
+        </div>
 
-                {{-- Ringkasan Angka Mineral Akun 1 vs Akun 2 --}}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    @foreach ([['label' => 'Akun 1', 'acc' => $account1], ['label' => 'Akun 2', 'acc' => $account2]] as $side)
-                        @php $a = $side['acc']; @endphp
-                        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 flex items-center justify-between gap-3">
-                            <div>
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                                    {{ $side['label'] }}
-                                </span>
-                                <div class="text-base font-extrabold text-slate-900 dark:text-white">
-                                    {{ $a->name }}
-                                    <span class="font-mono text-xs font-normal text-slate-400">{{ $a->tag }}</span>
-                                </div>
-                                <div class="mt-1 flex items-center gap-3 text-xs">
-                                    <span>
-                                        Mineral:
-                                        <strong class="font-mono font-extrabold text-amber-600 dark:text-amber-400">
-                                            {{ $a->formatted_mineral_ge }}
-                                        </strong>
-                                    </span>
-                                    @if ($a->war_mineral_de)
-                                        <span class="font-mono text-purple-600 dark:text-purple-400 font-bold">
-                                            DE: {{ number_format($a->war_mineral_de, 0, ',', '.') }}
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <button type="button"
-                                    onclick="MineralModal.open({{ $a->id }}, @js($a->name), @js($a->tag), '{{ $a->war_mineral_ge ?? '' }}', '{{ $a->war_mineral_de ?? '' }}')"
-                                    class="shrink-0 rounded-xl {{ $a->war_mineral_ge === null ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700' }} px-3 py-2 text-xs font-bold transition cursor-pointer">
-                                {{ $a->war_mineral_ge === null ? 'Masukkan Mineral' : 'Perbarui Mineral' }}
-                            </button>
-                        </div>
-                    @endforeach
-                </div>
-
-                {{-- Analisis Penyebab Perbedaan (Diff Bangunan & Hero) --}}
-                @if ($sideBySideDiff)
-                    @if ($sideBySideDiff['no_json_data'])
-                        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 text-xs text-slate-600 dark:text-slate-300">
-                            Salah satu akun belum memiliki data bangunan hasil <strong>Upload JSON</strong>, sehingga perbandingan level bangunan belum bisa ditampilkan.
-                        </div>
-                    @elseif ($sideBySideDiff['is_identical'])
-                        <div class="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 text-xs text-emerald-800 dark:text-emerald-200">
-                            <strong>Susunan Bangunan & Hero 100% Identik:</strong> Kedua akun memiliki level bangunan yang sama persis. Jika nilai mineralnya masih berbeda, berarti salah satu akun belum diperbarui angkanya.
-                        </div>
-                    @else
-                        <div class="space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                                    Penyebab Perbedaan: {{ count($sideBySideDiff['diffs']) }} Bangunan / Hero Berbeda
-                                </h4>
-                            </div>
-
-                            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
-                                        <tr>
-                                            <th class="px-3.5 py-2.5 font-extrabold">Bangunan / Hero</th>
-                                            <th class="px-3.5 py-2.5 font-extrabold">{{ $account1->name }}</th>
-                                            <th class="px-3.5 py-2.5 font-extrabold">{{ $account2->name }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                        @foreach ($sideBySideDiff['diffs'] as $d)
-                                            <tr>
-                                                <td class="px-3.5 py-2 font-bold text-slate-900 dark:text-white">
-                                                    {{ $d['name'] }}
-                                                </td>
-                                                <td class="px-3.5 py-2 font-mono {{ $d['acc1_score'] > $d['acc2_score'] ? 'font-extrabold text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300' }}">
-                                                    {{ $d['acc1_text'] }}
-                                                </td>
-                                                <td class="px-3.5 py-2 font-mono {{ $d['acc2_score'] > $d['acc1_score'] ? 'font-extrabold text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300' }}">
-                                                    {{ $d['acc2_text'] }}
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    @endif
-                @endif
-            </div>
-        @endif
-
-        {{-- TABEL SEMUA AKUN PADA TH TERPILIH + TOMBOL MASUKKAN / PERBARUI MINERAL --}}
+        {{-- BAGIAN 2: MATRIKS RINCIAN SEMUA AKUN DI TH TERPILIH --}}
         <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                        Daftar Akun TH {{ $selectedTh }}
+                        Rincian Perbandingan Bangunan Semua Akun TH {{ $selectedTh }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Klik tombol <strong>Masukkan Mineral</strong> atau <strong>Perbarui Mineral</strong> di sebelah kanan untuk memperbarui angka akun terkait.
+                        Menampilkan seluruh akun berdampingan agar mudah melihat item mana yang membuat mineral berbeda.
                     </p>
                 </div>
+
+                {{-- Filter Kategori Bangunan --}}
+                <form method="GET" action="{{ route('mineral-comparison.index') }}" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="th" value="{{ $selectedTh }}">
+                    <input type="hidden" name="scope" value="{{ $scope }}">
+
+                    <select name="cat"
+                            onchange="this.form.submit()"
+                            class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                        <option value="all" @selected($category === 'all')>Semua Kategori</option>
+                        <option value="Pertahanan" @selected($category === 'Pertahanan')>Pertahanan (Penentu Bobot)</option>
+                        <option value="Hero" @selected($category === 'Hero')>Hero</option>
+                        <option value="Sumber Daya" @selected($category === 'Sumber Daya')>Sumber Daya</option>
+                        <option value="Pasukan" @selected($category === 'Pasukan')>Pasukan / Utilitas</option>
+                        <option value="Tembok & Jebakan" @selected($category === 'Tembok & Jebakan')>Tembok & Jebakan</option>
+                    </select>
+
+                    <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox"
+                               name="only_diff"
+                               value="1"
+                               @checked($onlyDiff)
+                               onchange="this.form.submit()"
+                               class="rounded border-slate-300 text-indigo-600">
+                        <span>Hanya yang Berbeda</span>
+                    </label>
+                </form>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <th class="px-4 py-3 font-extrabold">Akun</th>
-                            <th class="px-4 py-3 font-extrabold">Status War</th>
-                            <th class="px-4 py-3 font-extrabold text-right">Mineral (Gold/Elixir)</th>
-                            <th class="px-4 py-3 font-extrabold text-right">Dark Elixir</th>
-                            <th class="px-4 py-3 font-extrabold">Perbandingan Bangunan vs #1</th>
-                            <th class="px-4 py-3 font-extrabold text-right">Aksi Mineral</th>
+                            <th class="sticky left-0 z-10 bg-slate-50 dark:bg-slate-800 px-4 py-3 font-extrabold min-w-[180px] border-r border-slate-200/80 dark:border-slate-700">
+                                Bangunan / Item
+                            </th>
+                            @foreach ($accounts as $idx => $acc)
+                                <th class="px-3.5 py-3 min-w-[145px]">
+                                    <div class="font-extrabold text-slate-900 dark:text-white">
+                                        #{{ $idx + 1 }} {{ $acc->name }}
+                                    </div>
+                                    <div class="font-mono text-[11px] font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">
+                                        {{ $acc->formatted_mineral_ge }}
+                                    </div>
+                                </th>
+                            @endforeach
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                        @foreach ($rowsWithDiff as $idx => $item)
-                            @php $acc = $item['account']; @endphp
+                        @forelse ($matrixRows as $mRow)
                             <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                                <td class="px-4 py-3.5">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-bold text-slate-900 dark:text-white">{{ $acc->name }}</span>
-                                        @if ($acc->needs_mineral_update)
-                                            <span class="inline-flex items-center rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-2 py-0.5 text-[10px] font-extrabold">
-                                                ⚠ Perlu Update
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="font-mono text-[11px] text-slate-400">{{ $acc->tag }}</div>
+                                <td class="sticky left-0 z-10 bg-white dark:bg-slate-900 px-4 py-2.5 border-r border-slate-200/80 dark:border-slate-800">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $mRow['name'] }}</div>
+                                    <span class="inline-block mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold
+                                        {{ $mRow['category'] === 'Pertahanan'
+                                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                            : ($mRow['category'] === 'Sumber Daya'
+                                                ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400') }}">
+                                        {{ $mRow['category'] }}
+                                    </span>
                                 </td>
 
-                                <td class="px-4 py-3.5">
-                                    @if ($acc->is_war_roster)
-                                        <span class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 text-[11px] font-extrabold">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                            Ikut War
-                                        </span>
+                                @foreach ($accounts as $acc)
+                                    @php
+                                        $cell = $mRow['cells'][$acc->id];
+                                        $isHighest = $cell['has_json'] && $mRow['is_diff'] && $cell['score'] === $mRow['max_score'];
+                                        $isLowest = $cell['has_json'] && $mRow['is_diff'] && $cell['score'] === $mRow['min_score'];
+                                    @endphp
+                                    <td class="px-3.5 py-2.5 font-mono
+                                        {{ !$cell['has_json']
+                                            ? 'text-slate-400 italic'
+                                            : ($isHighest
+                                                ? 'font-extrabold text-emerald-600 dark:text-emerald-400'
+                                                : ($isLowest
+                                                    ? 'font-bold text-amber-700 dark:text-amber-300'
+                                                    : 'text-slate-700 dark:text-slate-300')) }}">
+                                        {{ $cell['text'] }}
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ $accounts->count() + 1 }}" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                                    Tidak ada item bangunan yang berbeda pada kategori ini.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    {{-- BAGIAN 3: CATATAN RIWAYAT PERUBAHAN MINERAL (SEBELUM -> SESUDAH + KESIMPULAN) --}}
+    <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                Catatan Riwayat Perubahan Mineral & Kesimpulan (TH {{ $selectedTh }})
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Setiap pembaruan mineral sebelum & sesudah upload JSON otomatis tercatat lengkap dengan kesimpulannya.
+            </p>
+        </div>
+
+        @if ($mineralLogs->isEmpty())
+            <div class="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                Belum ada riwayat perubahan mineral yang tercatat untuk TH {{ $selectedTh }}.
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="px-4 py-3 font-extrabold">Waktu</th>
+                            <th class="px-4 py-3 font-extrabold">Akun</th>
+                            <th class="px-4 py-3 font-extrabold text-right">Sebelum</th>
+                            <th class="px-4 py-3 font-extrabold text-right">Sesudah</th>
+                            <th class="px-4 py-3 font-extrabold text-right">Selisih</th>
+                            <th class="px-4 py-3 font-extrabold">Kesimpulan Otomatis</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @foreach ($mineralLogs as $log)
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                                <td class="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                                    {{ $log->created_at->format('d M Y H:i') }}
+                                </td>
+                                <td class="px-4 py-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                    {{ $log->account?->name ?? '-' }}
+                                </td>
+                                <td class="px-4 py-3 text-right font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                    {{ $log->old_mineral_ge !== null ? number_format($log->old_mineral_ge, 0, ',', '.') : 'Belum ada' }}
+                                </td>
+                                <td class="px-4 py-3 text-right font-mono font-extrabold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                                    {{ number_format($log->new_mineral_ge, 0, ',', '.') }}
+                                </td>
+                                <td class="px-4 py-3 text-right font-mono font-extrabold whitespace-nowrap">
+                                    @if ($log->diff_ge === null)
+                                        <span class="text-indigo-600 dark:text-indigo-400">Baru</span>
+                                    @elseif ($log->diff_ge > 0)
+                                        <span class="text-emerald-600 dark:text-emerald-400">+{{ number_format($log->diff_ge, 0, ',', '.') }}</span>
+                                    @elseif ($log->diff_ge < 0)
+                                        <span class="text-rose-600 dark:text-rose-400">{{ number_format($log->diff_ge, 0, ',', '.') }}</span>
                                     @else
-                                        <span class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2.5 py-1 text-[11px] font-semibold">
-                                            Cadangan
-                                        </span>
+                                        <span class="text-slate-400">0</span>
                                     @endif
                                 </td>
-
-                                <td class="px-4 py-3.5 text-right font-mono font-extrabold text-amber-600 dark:text-amber-400">
-                                    {{ $acc->formatted_mineral_ge }}
-                                </td>
-
-                                <td class="px-4 py-3.5 text-right font-mono font-bold text-purple-600 dark:text-purple-400">
-                                    {{ $acc->war_mineral_de !== null ? number_format($acc->war_mineral_de, 0, ',', '.') : '-' }}
-                                </td>
-
-                                <td class="px-4 py-3.5 text-xs">
-                                    @if ($idx === 0)
-                                        <span class="font-semibold text-indigo-600 dark:text-indigo-400">Acuan #1 TH {{ $selectedTh }}</span>
-                                    @elseif ($item['total_items'] === 0)
-                                        <span class="text-slate-400 italic">Belum ada data JSON</span>
-                                    @elseif (empty($item['diffs']))
-                                        <span class="font-semibold text-emerald-600 dark:text-emerald-400">✓ Bangunan sama dengan #1</span>
-                                    @else
-                                        <span class="font-semibold text-amber-700 dark:text-amber-300">
-                                            {{ count($item['diffs']) }} item berbeda ({{ collect($item['diffs'])->take(2)->pluck('name')->implode(', ') }}{{ count($item['diffs']) > 2 ? ', ...' : '' }})
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td class="px-4 py-3.5 text-right">
-                                    <button type="button"
-                                            onclick="MineralModal.open({{ $acc->id }}, @js($acc->name), @js($acc->tag), '{{ $acc->war_mineral_ge ?? '' }}', '{{ $acc->war_mineral_de ?? '' }}')"
-                                            class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer
-                                            {{ $acc->war_mineral_ge === null
-                                                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
-                                                : ($acc->needs_mineral_update
-                                                    ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-xs'
-                                                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100') }}">
-                                        <span>{{ $acc->war_mineral_ge === null ? 'Masukkan Mineral' : 'Perbarui Mineral' }}</span>
-                                    </button>
+                                <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
+                                    {{ $log->conclusion }}
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-        </div>
-    @endif
+        @endif
+    </div>
 </div>
 
-{{-- MODAL KHUSUS MASUKKAN / PERBARUI MINERAL --}}
+{{-- MODAL MASUKKAN / PERBARUI MINERAL --}}
 <div id="mineralInputModal"
      onclick="if(event.target === this) MineralModal.close()"
      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
@@ -324,9 +362,11 @@
 
         <form id="mineralModalForm" method="POST" action="" class="p-5 space-y-4">
             @csrf
+            <div id="mineralModalUpgradeBanner" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-200"></div>
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Nominal Mineral Gold / Elixir *
+                    Nominal Mineral Gold / Elixir Baru *
                 </label>
                 <input id="mineralInputGe"
                        type="number"
@@ -339,7 +379,7 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Nominal Dark Elixir (Opsional)
+                    Nominal Dark Elixir Baru (Opsional)
                 </label>
                 <input id="mineralInputDe"
                        type="number"
@@ -351,7 +391,7 @@
 
             <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input type="checkbox" name="apply_to_twins" value="1" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                <span>Terapkan juga ke akun lain dengan susunan bangunan 100% identik</span>
+                <span>Terapkan juga ke akun lain dengan bangunan 100% identik</span>
             </label>
 
             <div class="pt-2 flex items-center justify-end gap-2">
@@ -362,28 +402,37 @@
                 </button>
                 <button type="submit"
                         class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-bold shadow-xs cursor-pointer">
-                    Simpan Mineral
+                    Simpan & Catat Perubahan
                 </button>
             </div>
         </form>
     </div>
 </div>
 
+@push('scripts')
 <script>
 const MineralModal = {
-    open(accountId, name, tag, ge, de) {
+    open(accountId, name, tag, ge, de, upgradeNote) {
         const modal = document.getElementById('mineralInputModal');
         const form = document.getElementById('mineralModalForm');
         const title = document.getElementById('mineralModalTitle');
         const sub = document.getElementById('mineralModalSub');
         const inputGe = document.getElementById('mineralInputGe');
         const inputDe = document.getElementById('mineralInputDe');
+        const banner = document.getElementById('mineralModalUpgradeBanner');
 
         form.action = `/accounts/${accountId}/update-mineral`;
         title.textContent = ge ? 'Perbarui Data Mineral' : 'Masukkan Data Mineral';
         sub.textContent = `${name} (${tag})`;
         inputGe.value = ge || '';
         inputDe.value = de || '';
+
+        if (upgradeNote) {
+            banner.textContent = `Catatan Upgrade JSON: ${upgradeNote}`;
+            banner.classList.remove('hidden');
+        } else {
+            banner.classList.add('hidden');
+        }
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -396,4 +445,6 @@ const MineralModal = {
     }
 };
 </script>
+@include('accounts.partials.war-roster-scripts')
+@endpush
 @endsection

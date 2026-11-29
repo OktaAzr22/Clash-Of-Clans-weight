@@ -7,6 +7,7 @@ use App\Models\CocItemDefinition;
 use App\Models\CocSubCategory;
 use App\Services\ClashOfClansApiService;
 use Illuminate\Http\Request;
+use App\Models\CocMineralLog;
 use RuntimeException;
 
 class CocAccountController extends Controller
@@ -59,14 +60,14 @@ class CocAccountController extends Controller
 
         $warFilter = $request->input('war_filter', 'all');
 
-if ($warFilter === 'roster') {
-    $query->where('is_war_roster', true);
-} elseif ($warFilter === 'needs_update') {
-    $query->where('needs_mineral_update', true);
-}
+        if ($warFilter === 'roster') {
+            $query->where('is_war_roster', true);
+        } elseif ($warFilter === 'needs_update') {
+            $query->where('needs_mineral_update', true);
+        }
 
-$warRosterCount = CocAccount::where('is_war_roster', true)->count();
-$needsMineralUpdateCount = CocAccount::where('needs_mineral_update', true)->count();
+        $warRosterCount = CocAccount::where('is_war_roster', true)->count();
+        $needsMineralUpdateCount = CocAccount::where('needs_mineral_update', true)->count();
 
         return view('accounts.index', compact('accounts', 'search', 'thFilter', 'availableTh'));
     }
@@ -290,30 +291,30 @@ $needsMineralUpdateCount = CocAccount::where('needs_mineral_update', true)->coun
     }
 
     public function toggleWarRoster(Request $request, CocAccount $account)
-{
-    $account->is_war_roster = !$account->is_war_roster;
+    {
+        $account->is_war_roster = !$account->is_war_roster;
 
-    // Jika dikeluarkan dari list war, bersihkan flag pengingat update mineral
-    if (!$account->is_war_roster) {
-        $account->needs_mineral_update = false;
+        // Jika dikeluarkan dari list war, bersihkan flag pengingat update mineral
+        if (!$account->is_war_roster) {
+            $account->needs_mineral_update = false;
+        }
+
+        $account->save();
+
+        $statusLabel = $account->is_war_roster ? 'masuk list Ikut War' : 'diubah ke Cadangan';
+        $message = "Akun {$account->name} ({$account->tag}) {$statusLabel}.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok'                   => true,
+                'is_war_roster'        => $account->is_war_roster,
+                'needs_mineral_update' => $account->needs_mineral_update,
+                'message'              => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
-
-    $account->save();
-
-    $statusLabel = $account->is_war_roster ? 'masuk list Ikut War' : 'diubah ke Cadangan';
-    $message = "Akun {$account->name} ({$account->tag}) {$statusLabel}.";
-
-    if ($request->expectsJson() || $request->ajax()) {
-        return response()->json([
-            'ok'                   => true,
-            'is_war_roster'        => $account->is_war_roster,
-            'needs_mineral_update' => $account->needs_mineral_update,
-            'message'              => $message,
-        ]);
-    }
-
-    return back()->with('success', $message);
-}
 
 public function updateWarMineral(Request $request, CocAccount $account)
 {
@@ -333,16 +334,11 @@ public function updateWarMineral(Request $request, CocAccount $account)
     $geValue = (int) $rawGe;
     $deValue = $rawDe !== '' ? (int) $rawDe : null;
 
-    $account->update([
-        'war_mineral_ge'       => $geValue,
-        'war_mineral_de'       => $deValue,
-        'needs_mineral_update' => false,
-        'mineral_updated_at'   => now(),
-    ]);
+    // Rekam log perubahan Sebelum -> Sesudah + Kesimpulan Otomatis
+    $this->recordMineralChangeLog($account, $geValue, $deValue);
 
     $twinCount = 0;
 
-    // Opsi: terapkan nilai mineral yang sama ke akun kembar (TH sama & jumlah/signature item pertahanan identik)
     if ($request->boolean('apply_to_twins') && $account->town_hall_level) {
         $account->loadMissing('items');
         $baseSig = $account->items
@@ -363,12 +359,7 @@ public function updateWarMineral(Request $request, CocAccount $account)
                     ->implode('|');
 
                 if ($candSig === $baseSig) {
-                    $cand->update([
-                        'war_mineral_ge'       => $geValue,
-                        'war_mineral_de'       => $deValue,
-                        'needs_mineral_update' => false,
-                        'mineral_updated_at'   => now(),
-                    ]);
+                    $this->recordMineralChangeLog($cand, $geValue, $deValue, 'Disamakan otomatis dengan akun kembar ' . $account->name);
                     $twinCount++;
                 }
             }
@@ -379,7 +370,7 @@ public function updateWarMineral(Request $request, CocAccount $account)
     $formattedDe = $deValue !== null ? number_format($deValue, 0, ',', '.') : null;
     $message = "Mineral {$account->name} diperbarui menjadi {$formattedGe}"
         . ($formattedDe ? " (DE: {$formattedDe})" : '')
-        . ($twinCount > 0 ? " + {$twinCount} akun kembar ikut diperbarui." : '.');
+        . ($twinCount > 0 ? " + {$twinCount} akun kembar ikut dicatat." : '.');
 
     if ($request->expectsJson() || $request->ajax()) {
         return response()->json([
@@ -394,6 +385,57 @@ public function updateWarMineral(Request $request, CocAccount $account)
     }
 
     return back()->with('success', $message);
+}
+
+private function recordMineralChangeLog(CocAccount $account, int $newGe, ?int $newDe, ?string $customNote = null): void
+{
+    $oldGe = $account->war_mineral_ge;
+    $oldDe = $account->war_mineral_de;
+    $diffGe = $oldGe !== null ? ($newGe - $oldGe) : null;
+    $diffDe = ($oldDe !== null && $newDe !== null) ? ($newDe - $oldDe) : null;
+    $upgradeNote = $customNote ?: $account->last_upgrade_summary;
+
+    $newGeFmt = number_format($newGe, 0, ',', '.');
+
+    if ($oldGe === null) {
+        $conclusion = "Input data awal mineral sebesar {$newGeFmt}"
+            . ($upgradeNote ? " (Catatan JSON: {$upgradeNote})." : '.');
+    } else {
+        $oldGeFmt = number_format($oldGe, 0, ',', '.');
+        if ($diffGe > 0) {
+            $diffFmt = '+' . number_format($diffGe, 0, ',', '.');
+            $conclusion = "Naik {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) karena kenaikan bobot bangunan"
+                . ($upgradeNote ? ": {$upgradeNote}." : '.');
+        } elseif ($diffGe < 0) {
+            $diffFmt = number_format($diffGe, 0, ',', '.');
+            $conclusion = "Turun {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) setelah penyesuaian data"
+                . ($upgradeNote ? " ({$upgradeNote})." : '.');
+        } else {
+            $conclusion = "Tetap di angka {$newGeFmt} (tidak ada kenaikan nominal mineral meski ada pembaruan: "
+                . ($upgradeNote ?: 'update JSON') . ').';
+        }
+    }
+
+    CocMineralLog::create([
+        'coc_account_id'  => $account->id,
+        'town_hall_level' => $account->town_hall_level,
+        'old_mineral_ge'  => $oldGe,
+        'new_mineral_ge'  => $newGe,
+        'diff_ge'         => $diffGe,
+        'old_mineral_de'  => $oldDe,
+        'new_mineral_de'  => $newDe,
+        'diff_de'         => $diffDe,
+        'upgrade_notes'   => $upgradeNote,
+        'conclusion'      => $conclusion,
+    ]);
+
+    $account->update([
+        'war_mineral_ge'       => $newGe,
+        'war_mineral_de'       => $newDe,
+        'needs_mineral_update' => false,
+        'last_upgrade_summary' => null,
+        'mineral_updated_at'   => now(),
+    ]);
 }
 
 public function bulkWarRoster(Request $request)

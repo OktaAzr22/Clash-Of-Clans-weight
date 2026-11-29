@@ -30,6 +30,7 @@ class CocAccount extends Model
         'war_mineral_de'       => 'integer',
         'needs_mineral_update' => 'boolean',
         'mineral_updated_at'   => 'datetime',
+        'last_upgrade_summary',
     ];
 
     protected $casts = [
@@ -65,4 +66,8 @@ class CocAccount extends Model
         }
         return number_format((int) $this->war_mineral_ge, 0, ',', '.');
     }
+    public function mineralLogs()
+{
+    return $this->hasMany(CocMineralLog::class, 'coc_account_id')->latest();
+}
 }

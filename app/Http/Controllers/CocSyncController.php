@@ -57,7 +57,7 @@ class CocSyncController extends Controller
         }
 
         // 2. TRIGGER OTOMATIS: Jika status UPDATED & akun masuk list Ikut War (is_war_roster = true),
-        // tandai needs_mineral_update = true dan siapkan data untuk form input cepat di laporan modal
+        // tandai needs_mineral_update = true dan simpan catatan bangunan yang naik level
         $mineralTriggers = [];
         $accountsByTag = [];
 
@@ -77,10 +77,15 @@ class CocSyncController extends Controller
             $account = $accountsByTag->get($tag);
 
             if ($account && ($row['status'] ?? '') === 'UPDATED' && $account->is_war_roster) {
-                if (!$account->needs_mineral_update) {
-                    $account->needs_mineral_update = true;
-                    $account->save();
+                $upgradeDetail = !empty($row['changes']) && is_array($row['changes'])
+                    ? implode(', ', $row['changes'])
+                    : ($row['message'] ?? 'Kenaikan level terdeteksi dari JSON');
+
+                $account->needs_mineral_update = true;
+                if (Schema::hasColumn('coc_accounts', 'last_upgrade_summary')) {
+                    $account->last_upgrade_summary = $upgradeDetail;
                 }
+                $account->save();
 
                 $mineralTriggers[$tag] = $account;
             }
