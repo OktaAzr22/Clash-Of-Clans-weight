@@ -57,3 +57,29 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+## 4. Cara Menggunakan `<x-modal>` di Halaman & Kondisi Lain (Custom Ukuran)
+
+Anda dapat memanggil `<x-modal>` di halaman mana saja dengan ukuran preset maupun ukuran bebas sesuai kebutuhan:
+
+```blade
+{{-- 1. Menggunakan ukuran preset (xs, sm, md, lg, xl, 2xl, 3xl, 4xl, 5xl, 6xl, full) --}}
+<x-modal id="modalKecil" title="Konfirmasi Hapus" size="sm">
+    <p class="text-sm text-slate-600">Yakin ingin menghapus data ini?</p>
+</x-modal>
+
+{{-- 2. Menggunakan ukuran lebar custom bebas (arbitrary Tailwind width) --}}
+<x-modal id="modalCustomLebar" title="Detail Perbandingan" size="max-w-[780px]" maxHeight="max-h-[85vh]">
+    <div>Konten modal lebar 780px...</div>
+</x-modal>
+
+{{-- 3. Mencegah modal tertutup saat klik area luar (wajib klik tombol Batal/Tutup) --}}
+<x-modal id="modalStrict" title="Form Penting" size="2xl" :closeOnBackdrop="false">
+    ...
+</x-modal>
+```
+
+**Tombol pemicu buka/tutup di mana saja:**
+- Buka modal: `onclick="openModal('namaIdModal')"`
+- Tutup modal: `onclick="closeModal('namaIdModal')"` (atau tekan tombol `ESC` di keyboard)

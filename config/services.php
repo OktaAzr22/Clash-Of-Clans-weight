@@ -35,8 +35,9 @@ return [
         ],
     ],
 
-    'coc' => [
+    'clash_of_clans' => [
         'token' => env('COC_API_TOKEN'),
+        'base_url' => env('COC_API_BASE_URL', 'https://api.clashofclans.com/v1'),
     ],
 
 ];

@@ -1,23 +1,93 @@
 <?php
 
+use App\Http\Controllers\CocAccountController;
+use App\Http\Controllers\CocClanController;
+use App\Http\Controllers\CocClassificationController;
+use App\Http\Controllers\CocGroupingController;
+use App\Http\Controllers\CocSyncController;
+use App\Http\Controllers\CocWarRotationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DefenseGapController;
+use App\Http\Controllers\SystemManageController;
+use App\Http\Controllers\MineralComparisonController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\MineralEstimationController;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::redirect('/', '/dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+Route::prefix('clans/war-rotation')->name('clans.rotation.')->group(function () {
+    Route::get('/', [CocWarRotationController::class, 'index'])->name('index');
+    Route::post('/roles', [CocWarRotationController::class, 'updateRoles'])->name('roles');
+    Route::post('/generate', [CocWarRotationController::class, 'generateRounds'])->name('generate');
+    Route::post('/sync-api', [CocWarRotationController::class, 'syncActiveWars'])->name('sync');
+    Route::post('/{rotation}/verify', [CocWarRotationController::class, 'toggleVerify'])->name('verify');
+    Route::delete('/cycles/{cycle}', [CocWarRotationController::class, 'destroyCycle'])->name('destroy-cycle');
+});
+// 3. Manajemen Clan & Impor Anggota via API
+Route::prefix('clans')->name('clans.')->group(function () {
+    Route::get('/', [CocClanController::class, 'index'])->name('index');
+    Route::post('/', [CocClanController::class, 'store'])->name('store');
+    Route::post('/import-member', [CocClanController::class, 'importMember'])->name('import-member');
+    Route::post('/import-bulk', [CocClanController::class, 'importBulkMembers'])->name('import-bulk');
+
+    Route::get('/{clan}', [CocClanController::class, 'show'])->name('show');
+    Route::put('/{clan}', [CocClanController::class, 'update'])->name('update');
+    Route::post('/{clan}/sync', [CocClanController::class, 'sync'])->name('sync');
+    Route::delete('/{clan}', [CocClanController::class, 'destroy'])->name('destroy');
 });
 
+// 4. Daftar & Profil Detail Akun
+// 4. Daftar & Profil Detail Akun
+Route::prefix('accounts')->name('accounts.')->group(function () {
+    Route::get('/defense-gap', [DefenseGapController::class, 'index'])->name('defense-gap');
+    Route::get('/', [CocAccountController::class, 'index'])->name('index');
+    Route::get('/create', [CocAccountController::class, 'create'])->name('create');
+    Route::post('/', [CocAccountController::class, 'store'])->name('store');
+    Route::post('/quick-store', [CocAccountController::class, 'quickStore'])->name('quick-store');
+    Route::post('/fetch-player-api', [CocAccountController::class, 'fetchPlayerFromApi'])->name('fetch-player-api');
+    Route::post('/bulk-war-roster', [CocAccountController::class, 'bulkWarRoster'])->name('bulk-war-roster');
+    Route::post('/{account}/toggle-war-roster', [CocAccountController::class, 'toggleWarRoster'])->name('toggle-war-roster');
+    Route::post('/{account}/update-mineral', [CocAccountController::class, 'updateWarMineral'])->name('update-mineral');
 
-use Illuminate\Support\Facades\Http;
-
-Route::get('/test-coc', function () {
-
-    $tag = 'g2rlopo9u'; // ganti dengan tag akun Anda TANPA #
-
-    $response = Http::withHeaders([
-        'Authorization' => 'Bearer '.config('services.coc.token'),
-    ])->get(
-        "https://api.clashofclans.com/v1/players/%23{$tag}"
-    );
-
-    return $response->json();
+    Route::get('/{account}', [CocAccountController::class, 'show'])->name('show');
+    Route::put('/{account}', [CocAccountController::class, 'update'])->name('update');
+    Route::post('/{account}/sync-api', [CocAccountController::class, 'syncProfileWithApi'])->name('sync-api');
+    Route::delete('/{account}', [CocAccountController::class, 'destroy'])->name('destroy');
 });
+
+// 5. Sinkronisasi JSON Base
+// 5. Sinkronisasi JSON Base
+Route::get('/sync-json', fn () => redirect()->route('accounts.index'));
+Route::post('/sync-json', [CocSyncController::class, 'process'])->name('sync.process');
+Route::get('/sync-json/status/{jobId}', [CocSyncController::class, 'status'])->name('sync.status');
+Route::post('/sync-json/quick-api', [CocSyncController::class, 'quickRegisterFromApi'])->name('sync.quick-api');
+
+// 6. Klasifikasi Bangunan Khusus (DB MySQL)
+Route::prefix('classifications')->name('classifications.')->group(function () {
+    Route::get('/', [CocClassificationController::class, 'index'])->name('index');
+    Route::post('/sub-categories', [CocClassificationController::class, 'storeSubCategory'])->name('sub-categories.store');
+    Route::post('/assign', [CocClassificationController::class, 'assignDefinitions'])->name('assign');
+});
+
+// 7. Pengelompokan Akun (TH Sama & TH Sama + Pertahanan Identik)
+Route::get('/grouping', [CocGroupingController::class, 'index'])->name('grouping.index');
+
+Route::prefix('system')->name('system.')->group(function () {
+    Route::get('/manage', [SystemManageController::class, 'index'])->name('manage');
+    Route::post('/reset-data', [SystemManageController::class, 'resetAllData'])->name('reset-data');
+});
+Route::get('/mineral-comparison', [MineralComparisonController::class, 'index'])
+    ->name('mineral-comparison.index');
+
+Route::get('/mineral-comparison/compare-two', [MineralComparisonController::class, 'compareTwo'])
+    ->name('mineral-comparison.compare-two');
+
+Route::get('/mineral-comparison/{accountId}/defenses', [MineralComparisonController::class, 'accountDefenses'])
+    ->name('mineral-comparison.account-defenses');
+
+    Route::get('/mineral-estimation', [MineralEstimationController::class, 'index'])
+    ->name('mineral-estimation.index');
+
+Route::get('/mineral-estimation/compare', [MineralEstimationController::class, 'compareWithReference'])
+    ->name('mineral-estimation.compare');
