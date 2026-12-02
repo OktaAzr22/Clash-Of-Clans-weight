@@ -57,20 +57,35 @@
                 
             ],
         ],
+     [
+    'title' => 'Data & Konfigurasi',
+    'items' => [
         [
-            'title' => 'Data & Konfigurasi',
-            'items' => [
-                
-                [
-                    'key'      => 'classifications',
-                    'label'    => 'Klasifikasi Bangunan',
-                    'url'      => $resolveRouteUrl('classifications.index', [], '/classifications'),
-                    'active'   => request()->routeIs('classifications.*'),
-                    'icon'     => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
-                    'children' => [],
-                ],
-            ],
+            'key'      => 'classifications',
+            'label'    => 'Klasifikasi Bangunan',
+            'url'      => $resolveRouteUrl('classifications.index', [], '/classifications'),
+            'active'   => request()->routeIs('classifications.*'),
+            'icon'     => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
+            'children' => [],
         ],
+        [
+            'key'      => 'mineral-comparison',
+            'label'    => 'Perbandingan Mineral',
+            'url'      => $resolveRouteUrl('mineral-comparison.index', [], '/mineral-comparison'),
+            'active'   => request()->routeIs('mineral-comparison.*'),
+            'icon'     => 'M12 3v18m9-9H3m15.364-6.364l-12.728 12.728m0-12.728l12.728 12.728',
+            'children' => [],
+        ],
+        [
+            'key'      => 'mineral-estimation',
+            'label'    => 'Estimasi Perolehan Mineral',
+            'url'      => $resolveRouteUrl('mineral-estimation.index', [], '/mineral-estimation'),
+            'active'   => request()->routeIs('mineral-estimation.*'),
+            'icon'     => 'M12 3v18m9-9H3m15.364-6.364l-12.728 12.728m0-12.728l12.728 12.728',
+            'children' => [],
+        ],
+    ],
+],
         [
             'title' => 'Pengaturan',
             'items' => [

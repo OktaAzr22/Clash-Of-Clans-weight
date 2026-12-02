@@ -42,35 +42,35 @@
 
 @if ($accounts_summary->isEmpty())
     <div class="bg-white rounded-2xl border border-slate-200/80 px-6 py-14 text-center shadow-xs">
-    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-400">
-        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-        </svg>
-    </div>
-
-    <h2 class="text-base font-bold tracking-tight text-slate-900">
-        Belum Ada Data Pertahanan TH {{ $active_th ?? '?' }}
-    </h2>
-    <p class="mx-auto mt-1.5 max-w-md text-xs sm:text-sm leading-relaxed text-slate-500">
-        Unggah file export JSON desa asal pada salah satu akun TH {{ $active_th ?? '?' }} untuk menampilkan perbandingan otomatis.
-    </p>
-
-    <div class="mt-6 flex items-center justify-center gap-2.5">
-        <button type="button"
-                data-open-sync-modal
-                class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-400">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
             </svg>
-            <span>Upload JSON</span>
-        </button>
+        </div>
 
-        <a href="{{ route('accounts.index') }}"
-           class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-            Lihat Daftar Akun
-        </a>
+        <h2 class="text-base font-bold tracking-tight text-slate-900">
+            Belum Ada Data Pertahanan TH {{ $active_th ?? '?' }}
+        </h2>
+        <p class="mx-auto mt-1.5 max-w-md text-xs sm:text-sm leading-relaxed text-slate-500">
+            Unggah file export JSON desa asal pada salah satu akun TH {{ $active_th ?? '?' }} untuk menampilkan perbandingan otomatis.
+        </p>
+
+        <div class="mt-6 flex items-center justify-center gap-2.5">
+            <button type="button"
+                    data-open-sync-modal
+                    class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+                <span>Upload JSON</span>
+            </button>
+
+            <a href="{{ route('accounts.index') }}"
+               class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
+                Lihat Daftar Akun
+            </a>
+        </div>
     </div>
-</div>
 @else
     {{-- KARTU RINGKASAN STATUS SETIAP AKUN DI TH INI --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
@@ -148,17 +148,20 @@
             </label>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs sm:text-sm">
-                <thead class="bg-slate-900 text-white text-[11px] uppercase">
+        {{-- Wadah scroll vertikal & horizontal agar thead (Bangunan, Patokan, Nama Akun) tetap sticky --}}
+        <div class="overflow-auto max-h-[75vh] relative">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead class="bg-slate-900 text-white text-[11px] uppercase sticky top-0 z-20 shadow-sm">
                     <tr>
-                        <th class="px-4 py-3.5 sticky left-0 bg-slate-900 z-10 min-w-[160px]">Bangunan</th>
-                        <th class="px-4 py-3.5 bg-indigo-950 text-amber-300 min-w-[180px]">
+                        <th class="px-4 py-3.5 sticky top-0 left-0 bg-slate-900 z-30 min-w-[160px] border-r border-slate-800">
+                            Bangunan
+                        </th>
+                        <th class="px-4 py-3.5 sticky top-0 bg-indigo-950 text-amber-300 z-20 min-w-[180px] border-r border-indigo-900/60">
                             Patokan Tertinggi TH {{ $active_th }}
                         </th>
                         @foreach ($accounts_summary as $item)
                             @php $acc = $item['account']; @endphp
-                            <th class="px-4 py-3.5 min-w-[210px]">
+                            <th class="px-4 py-3.5 sticky top-0 bg-slate-900 z-20 min-w-[210px]">
                                 <div class="font-extrabold text-white text-xs">{{ $acc->name }}</div>
                                 <div class="font-mono text-[10px] text-slate-400 font-normal">
                                     {{ $item['total_missing_levels'] === 0 ? 'Lengkap (0 kurang)' : 'Total kurang ' . $item['total_missing_levels'] . ' Lv' }}
@@ -171,8 +174,8 @@
                     @foreach ($building_rows as $row)
                         <tr data-has-gap="{{ $row['has_any_gap'] ? '1' : '0' }}"
                             class="defense-matrix-row {{ $row['has_any_gap'] ? 'bg-amber-50/20' : 'hover:bg-slate-50/70' }}">
-                            {{-- Kolom 1: Nama Bangunan --}}
-                            <td class="px-4 py-3.5 font-extrabold text-slate-900 sticky left-0 bg-white border-r border-slate-100 z-10">
+                            {{-- Kolom 1: Nama Bangunan (Tetap saat scroll horizontal) --}}
+                            <td class="px-4 py-3.5 font-extrabold text-slate-900 sticky left-0 bg-white border-r border-slate-200/80 z-10">
                                 <div>{{ $row['building_name'] }}</div>
                                 <div class="text-[11px] font-normal text-slate-400">
                                     Maks {{ $row['target_count'] }} unit

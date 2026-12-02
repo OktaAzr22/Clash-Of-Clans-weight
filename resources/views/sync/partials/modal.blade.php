@@ -7,7 +7,7 @@
     <div data-modal-panel="true"
          class="relative w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden opacity-0 scale-95 translate-y-3 transition-all duration-200">
 
-        <!-- Header Modal (Sticky Top) -->
+        <!-- Header Modal -->
         <div class="px-5 sm:px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white shadow-sm shrink-0">
@@ -17,7 +17,7 @@
                 </div>
                 <div class="min-w-0">
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">Upload & Sinkronisasi JSON Export</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Perbarui level bangunan akun dari file <code>.json</code> in-game (akun baru otomatis diambil dari API).</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Mendukung puluhan akun sekaligus (diproses otomatis di belakang layar).</p>
                 </div>
             </div>
 
@@ -31,14 +31,14 @@
             </button>
         </div>
 
-        <!-- Body Modal (Scrollable) -->
+        <!-- Body Modal -->
         <div id="syncModalScrollBody" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
 
-            <!-- BAGIAN UPLOAD -->
+            <!-- BAGIAN 1: FORM UPLOAD -->
             <div id="syncJsonUploadSection" class="space-y-4">
                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/70 rounded-xl px-4 py-3">
                     Unggah file <code>.json</code> hasil export dari <strong>Supercell JSON Data Collector</strong>.
-                    Akun yang sudah terdaftar akan diperbarui otomatis; jika <code>#TAG</code> belum ada di database, nama & profilnya langsung ditarik otomatis dari CoC API.
+                    File besar berisi puluhan akun akan diproses di belakang layar tanpa terkena batas waktu 60 detik.
                 </p>
 
                 <!-- Alert Error -->
@@ -47,7 +47,6 @@
                     <p id="syncModalErrorText" class="mt-1"></p>
                 </div>
 
-                <!-- Form Upload JSON -->
                 <form id="syncJsonModalForm" method="POST" action="{{ route('sync.process') }}" enctype="multipart/form-data" data-no-loader>
                     @csrf
                     <div class="mb-4">
@@ -66,18 +65,53 @@
                         </button>
                         <button type="submit"
                                 id="syncJsonSubmitBtn"
-                                class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition">
-                            <svg id="syncJsonBtnSpinner" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
-                            </svg>
+                                class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
                             <span id="syncJsonBtnText">Proses & Sinkronkan Sekarang</span>
                         </button>
                     </div>
                 </form>
             </div>
 
-            <!-- Wadah Hasil Sinkronisasi -->
+            <!-- BAGIAN 2: PROGRESS BAR BACKGROUND JOB -->
+            <div id="syncModalProgressSection" class="hidden rounded-2xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/50 dark:bg-indigo-950/30 p-6 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 animate-spin text-indigo-600 dark:text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
+                        </svg>
+                        <div>
+                            <div class="text-sm font-extrabold text-slate-900 dark:text-white">
+                                Sinkronisasi Berjalan di Belakang Layar
+                            </div>
+                            <p id="syncProgressStepText" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                                Menyiapkan antrean...
+                            </p>
+                        </div>
+                    </div>
+
+                    <span id="syncProgressPercentText" class="font-mono text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                        5%
+                    </span>
+                </div>
+
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div id="syncProgressBarFill"
+                         style="width: 5%"
+                         class="h-full rounded-full bg-indigo-600 transition-all duration-300"></div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>Anda boleh menutup popup ini; proses tetap berjalan sampai selesai.</span>
+                    <button type="button"
+                            onclick="SyncJsonModal.close()"
+                            class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        Sembunyikan Modal
+                    </button>
+                </div>
+            </div>
+
+            <!-- BAGIAN 3: LAPORAN HASIL SINKRONISASI -->
             <div id="syncModalReportContainer" class="hidden space-y-4"></div>
         </div>
     </div>
@@ -87,6 +121,7 @@
 const SyncJsonModal = {
     hasUpdatedData: false,
     lastFile: null,
+    pollTimer: null,
 
     getCsrfToken() {
         const tokenInput = document.querySelector('#syncJsonModalForm input[name="_token"]');
@@ -94,18 +129,31 @@ const SyncJsonModal = {
     },
 
     open() {
-        this.resetToUpload();
+        // Jika ada background job yang masih berjalan, tetap tampilkan progresnya
+        if (!this.pollTimer) {
+            this.resetToUpload();
+        }
         openModal('syncJsonModal');
     },
 
+    stopPolling() {
+        if (this.pollTimer) {
+            clearInterval(this.pollTimer);
+            this.pollTimer = null;
+        }
+    },
+
     resetToUpload() {
+        this.stopPolling();
         const errorBox = document.getElementById('syncModalErrorBox');
         const uploadSection = document.getElementById('syncJsonUploadSection');
+        const progressSection = document.getElementById('syncModalProgressSection');
         const reportContainer = document.getElementById('syncModalReportContainer');
         const form = document.getElementById('syncJsonModalForm');
 
         if (errorBox) errorBox.classList.add('hidden');
         if (uploadSection) uploadSection.classList.remove('hidden');
+        if (progressSection) progressSection.classList.add('hidden');
         if (reportContainer) {
             reportContainer.classList.add('hidden');
             reportContainer.innerHTML = '';
@@ -138,24 +186,85 @@ const SyncJsonModal = {
         if (errorBox) errorBox.classList.remove('hidden');
     },
 
+    updateProgressUi(percent, stepText) {
+        const fill = document.getElementById('syncProgressBarFill');
+        const pct = document.getElementById('syncProgressPercentText');
+        const step = document.getElementById('syncProgressStepText');
+
+        if (fill) fill.style.width = `${percent}%`;
+        if (pct) pct.textContent = `${percent}%`;
+        if (step && stepText) step.textContent = stepText;
+    },
+
+    startPolling(statusUrl) {
+        this.stopPolling();
+
+        const poll = async () => {
+            try {
+                const res = await fetch(statusUrl, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const data = await res.json();
+
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || 'Gagal memantau status background job.');
+                }
+
+                this.updateProgressUi(data.progress ?? 50, data.step ?? 'Memproses...');
+
+                if (data.status === 'completed') {
+                    this.stopPolling();
+                    document.getElementById('syncModalProgressSection')?.classList.add('hidden');
+
+                    const reportContainer = document.getElementById('syncModalReportContainer');
+                    if (reportContainer && data.html) {
+                        reportContainer.innerHTML = data.html;
+                        reportContainer.classList.remove('hidden');
+                    }
+
+                    this.hasUpdatedData = true;
+                    if (window.showToast) {
+                        showToast(data.message || 'Sinkronisasi JSON selesai!', 'success');
+                    }
+                    if (window.AccountsLiveFilter && typeof window.AccountsLiveFilter.fetchTable === 'function') {
+                        window.AccountsLiveFilter.fetchTable();
+                    }
+                } else if (data.status === 'failed') {
+                    this.stopPolling();
+                    document.getElementById('syncModalProgressSection')?.classList.add('hidden');
+                    document.getElementById('syncJsonUploadSection')?.classList.remove('hidden');
+                    this.showError(data.message || 'Gagal memproses file JSON.');
+                    if (window.showToast) {
+                        showToast(data.message || 'Sinkronisasi JSON gagal.', 'error');
+                    }
+                }
+            } catch (err) {
+                this.stopPolling();
+                document.getElementById('syncModalProgressSection')?.classList.add('hidden');
+                document.getElementById('syncJsonUploadSection')?.classList.remove('hidden');
+                this.showError(err.message || 'Terjadi gangguan koneksi saat memantau proses.');
+            }
+        };
+
+        poll();
+        this.pollTimer = setInterval(poll, 1500);
+    },
+
     async processFile(file) {
         const form = document.getElementById('syncJsonModalForm');
         const submitBtn = document.getElementById('syncJsonSubmitBtn');
-        const spinner = document.getElementById('syncJsonBtnSpinner');
         const btnText = document.getElementById('syncJsonBtnText');
         const errorBox = document.getElementById('syncModalErrorBox');
         const uploadSection = document.getElementById('syncJsonUploadSection');
+        const progressSection = document.getElementById('syncModalProgressSection');
         const reportContainer = document.getElementById('syncModalReportContainer');
-        const resyncBtn = document.getElementById('syncJsonResyncBtn');
 
         if (errorBox) errorBox.classList.add('hidden');
         if (submitBtn) submitBtn.disabled = true;
-        if (spinner) spinner.classList.remove('hidden');
-        if (btnText) btnText.textContent = 'Memproses JSON...';
-        if (resyncBtn) {
-            resyncBtn.disabled = true;
-            resyncBtn.textContent = 'Menyinkronkan Ulang...';
-        }
+        if (btnText) btnText.textContent = 'Mengunggah File...';
 
         const formData = new FormData();
         formData.append('_token', this.getCsrfToken());
@@ -174,24 +283,19 @@ const SyncJsonModal = {
             const data = await response.json();
 
             if (!response.ok || !data.ok) {
-                const validationMsg = data.errors?.json_file?.[0] || data.message || 'Gagal memproses file JSON.';
+                const validationMsg = data.errors?.json_file?.[0] || data.message || 'Gagal mengunggah file JSON.';
                 throw new Error(validationMsg);
             }
 
             this.lastFile = file;
-
-            if (uploadSection) uploadSection.classList.add('hidden');
-
-            if (reportContainer && data.html) {
-                reportContainer.innerHTML = data.html;
-                reportContainer.classList.remove('hidden');
-            }
-
-            this.hasUpdatedData = true;
             if (form) form.reset();
 
-            if (window.showToast) {
-                showToast(data.message || 'Sinkronisasi file JSON selesai!', 'success');
+            if (data.queued && data.status_url) {
+                if (uploadSection) uploadSection.classList.add('hidden');
+                if (reportContainer) reportContainer.classList.add('hidden');
+                if (progressSection) progressSection.classList.remove('hidden');
+                this.updateProgressUi(10, 'File diunggah, memulai proses di belakang layar...');
+                this.startPolling(data.status_url);
             }
         } catch (err) {
             if (uploadSection) uploadSection.classList.remove('hidden');
@@ -201,12 +305,7 @@ const SyncJsonModal = {
             }
         } finally {
             if (submitBtn) submitBtn.disabled = false;
-            if (spinner) spinner.classList.add('hidden');
             if (btnText) btnText.textContent = 'Proses & Sinkronkan Sekarang';
-            if (resyncBtn) {
-                resyncBtn.disabled = false;
-                resyncBtn.textContent = 'Sync Ulang File Ini';
-            }
         }
     },
 
@@ -251,7 +350,6 @@ const SyncJsonModal = {
             }
 
             this.hasUpdatedData = true;
-
             if (window.showToast) {
                 showToast(data.message || `Akun ${tag} berhasil diambil dari API!`, 'success');
             }

@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessSupercellJsonSyncJob;
 use App\Models\CocAccount;
-use App\Services\SupercellJsonSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
-use InvalidArgumentException;
+use Illuminate\Support\Str;
 
 class CocSyncController extends Controller
 {
-    public function process(Request $request, SupercellJsonSyncService $syncService)
+    public function process(Request $request)
     {
         $request->validate([
-            'json_file' => ['required', 'file', 'mimes:json,txt', 'max:10240'],
+            'json_file' => ['required', 'file', 'mimes:json,txt', 'max:20480'],
         ], [
             'json_file.required' => 'Pilih file JSON hasil export terlebih dahulu.',
         ]);
@@ -22,101 +23,55 @@ class CocSyncController extends Controller
         $file = $request->file('json_file');
         $rawContent = file_get_contents($file->getRealPath());
 
-        try {
-            $syncReport = $syncService->syncFromJsonString($rawContent);
-        } catch (InvalidArgumentException $e) {
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
-                    'ok'      => false,
-                    'message' => $e->getMessage(),
-                ], 422);
-            }
-
-            return back()->with('error', $e->getMessage());
-        }
-
-        // 1. Auto-register via CoC API jika ada tag yang belum terdaftar
-        $autoRegisteredTags = [];
-        $apiErrors = [];
-
-        foreach ($syncReport['results'] ?? [] as $row) {
-            if (($row['status'] ?? '') === 'NOT_REGISTERED' && !empty($row['tag'])) {
-                $tag = $this->normalizeTag($row['tag']);
-                $apiResult = $this->registerAccountFromApi($tag);
-
-                if ($apiResult['ok']) {
-                    $autoRegisteredTags[$tag] = $apiResult['account']->name;
-                } else {
-                    $apiErrors[$tag] = $apiResult['message'];
-                }
-            }
-        }
-
-        if (!empty($autoRegisteredTags)) {
-            $syncReport = $syncService->syncFromJsonString($rawContent);
-        }
-
-        // 2. TRIGGER OTOMATIS: Jika status UPDATED & akun masuk list Ikut War (is_war_roster = true),
-        // tandai needs_mineral_update = true dan simpan catatan bangunan yang naik level
-        $mineralTriggers = [];
-        $accountsByTag = [];
-
-        $tagsInReport = collect($syncReport['results'] ?? [])
-            ->pluck('tag')
-            ->filter()
-            ->map(fn ($t) => $this->normalizeTag($t))
-            ->unique()
-            ->values();
-
-        if ($tagsInReport->isNotEmpty()) {
-            $accountsByTag = CocAccount::whereIn('tag', $tagsInReport)->get()->keyBy('tag');
-        }
-
-        foreach ($syncReport['results'] ?? [] as $row) {
-            $tag = $this->normalizeTag($row['tag'] ?? '');
-            $account = $accountsByTag->get($tag);
-
-            if ($account && ($row['status'] ?? '') === 'UPDATED' && $account->is_war_roster) {
-                $upgradeDetail = !empty($row['changes']) && is_array($row['changes'])
-                    ? implode(', ', $row['changes'])
-                    : ($row['message'] ?? 'Kenaikan level terdeteksi dari JSON');
-
-                $account->needs_mineral_update = true;
-                if (Schema::hasColumn('coc_accounts', 'last_upgrade_summary')) {
-                    $account->last_upgrade_summary = $upgradeDetail;
-                }
-                $account->save();
-
-                $mineralTriggers[$tag] = $account;
-            }
-        }
-
-        $updated = $syncReport['summary']['updated'] ?? 0;
-        $unchanged = $syncReport['summary']['unchanged'] ?? 0;
-        $triggerCount = count($mineralTriggers);
-
-        $message = "Sinkronisasi selesai ({$updated} diperbarui, {$unchanged} sudah terbaru"
-            . ($triggerCount > 0 ? ", {$triggerCount} akun war perlu update mineral" : '')
-            . ').';
-
-        if ($request->expectsJson() || $request->ajax()) {
-            $html = view('sync.partials.report', [
-                'syncReport'         => $syncReport,
-                'fileName'           => $file->getClientOriginalName(),
-                'autoRegisteredTags' => $autoRegisteredTags,
-                'apiErrors'          => $apiErrors,
-                'mineralTriggers'    => $mineralTriggers,
-                'accountsByTag'      => $accountsByTag,
-            ])->render();
-
+        // Validasi cepat format JSON sebelum masuk antrean
+        if (json_decode($rawContent, true) === null && json_last_error() !== JSON_ERROR_NONE) {
             return response()->json([
-                'ok'      => true,
-                'message' => $message,
-                'html'    => $html,
-            ]);
+                'ok'      => false,
+                'message' => 'File tidak valid atau bukan format JSON yang benar.',
+            ], 422);
         }
 
-        return back()->with('success', $message);
+        $jobId = (string) Str::uuid();
+        $storagePath = $file->storeAs('sync-jobs', "{$jobId}.json", 'local');
+
+        Cache::put("sync_job_{$jobId}", [
+            'status'   => 'queued',
+            'progress' => 5,
+            'step'     => 'Menyiapkan antrean pemrosesan di belakang layar...',
+        ], now()->addHours(2));
+
+        ProcessSupercellJsonSyncJob::dispatch($jobId, $storagePath, $file->getClientOriginalName());
+
+        // Nyalakan queue worker di belakang layar secara otomatis jika belum berjalan
+        $this->bootBackgroundWorkerIfNeeded();
+
+        return response()->json([
+            'ok'         => true,
+            'queued'     => true,
+            'job_id'     => $jobId,
+            'status_url' => route('sync.status', ['jobId' => $jobId]),
+            'message'    => 'File JSON diterima dan sedang diproses di belakang layar...',
+        ]);
+    }
+
+    public function status(string $jobId)
+    {
+        $state = Cache::get("sync_job_{$jobId}");
+
+        if (!$state) {
+            return response()->json([
+                'ok'      => false,
+                'status'  => 'missing',
+                'message' => 'Sesi pemrosesan tidak ditemukan atau sudah kedaluwarsa.',
+            ], 404);
+        }
+
+        // Jika masih queued lebih dari beberapa detik, pastikan worker jalan
+        if (($state['status'] ?? '') === 'queued') {
+            $this->bootBackgroundWorkerIfNeeded();
+        }
+
+        return response()->json(array_merge(['ok' => true], $state));
     }
 
     public function quickRegisterFromApi(Request $request)
@@ -126,48 +81,33 @@ class CocSyncController extends Controller
         ]);
 
         $tag = $this->normalizeTag($request->input('tag'));
-        $result = $this->registerAccountFromApi($tag);
-
-        if (!$result['ok']) {
-            return response()->json([
-                'ok'      => false,
-                'message' => $result['message'],
-            ], 422);
-        }
-
-        return response()->json([
-            'ok'      => true,
-            'message' => "Akun {$result['account']->name} ({$tag}) berhasil diambil dari API!",
-            'account' => $result['account'],
-        ]);
-    }
-
-    private function registerAccountFromApi(string $tag): array
-    {
         $existing = CocAccount::where('tag', $tag)->first();
+
         if ($existing) {
-            return ['ok' => true, 'account' => $existing];
+            return response()->json([
+                'ok'      => true,
+                'message' => "Akun {$existing->name} ({$tag}) sudah terdaftar.",
+                'account' => $existing,
+            ]);
         }
 
         $token = config('services.clash_of_clans.token') ?: env('COC_API_TOKEN');
         if (empty($token)) {
-            return ['ok' => false, 'message' => 'Token CoC API belum diisi di .env.'];
+            return response()->json(['ok' => false, 'message' => 'Token CoC API belum diisi di .env.'], 422);
         }
 
         $response = Http::withToken($token)
             ->timeout(10)
             ->get('https://api.clashofclans.com/v1/players/' . rawurlencode($tag));
 
-        if ($response->status() === 404) {
-            return ['ok' => false, 'message' => "Tag {$tag} tidak ditemukan di server CoC."];
-        }
-
         if (!$response->successful()) {
-            return ['ok' => false, 'message' => "Gagal mengambil data {$tag} dari API (HTTP {$response->status()})."];
+            return response()->json([
+                'ok'      => false,
+                'message' => "Gagal mengambil data {$tag} dari API (HTTP {$response->status()}).",
+            ], 422);
         }
 
         $player = $response->json();
-
         $payload = [
             'tag'  => $tag,
             'name' => $player['name'] ?? $tag,
@@ -182,7 +122,49 @@ class CocSyncController extends Controller
 
         $account = CocAccount::firstOrCreate(['tag' => $tag], $payload);
 
-        return ['ok' => true, 'account' => $account];
+        return response()->json([
+            'ok'      => true,
+            'message' => "Akun {$account->name} ({$tag}) berhasil diambil dari API!",
+            'account' => $account,
+        ]);
+    }
+
+    /**
+     * Menjalankan worker antrean di background (Windows/Linux) agar tidak perlu manual di terminal
+     */
+    private function bootBackgroundWorkerIfNeeded(): void
+    {
+        if (config('queue.default') !== 'database') {
+            return;
+        }
+
+        // Hindari spawn worker berulang dalam 6 detik
+        if (!Cache::add('coc_sync_worker_lock', true, 6)) {
+            return;
+        }
+
+        $phpBinary = PHP_BINARY ?: 'php';
+        if (PHP_OS_FAMILY === 'Windows' && str_ends_with(strtolower($phpBinary), 'httpd.exe')) {
+            $phpBinary = 'php';
+        }
+
+        $artisan = base_path('artisan');
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $cmd = sprintf(
+                'start /B "" "%s" "%s" queue:work --queue=default --stop-when-empty --tries=1 --timeout=600 > NUL 2>&1',
+                $phpBinary,
+                $artisan
+            );
+            @pclose(@popen($cmd, 'r'));
+        } else {
+            $cmd = sprintf(
+                'nohup "%s" "%s" queue:work --queue=default --stop-when-empty --tries=1 --timeout=600 > /dev/null 2>&1 &',
+                $phpBinary,
+                $artisan
+            );
+            @exec($cmd);
+        }
     }
 
     private function normalizeTag(string $tag): string

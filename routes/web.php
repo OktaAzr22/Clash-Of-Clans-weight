@@ -11,6 +11,7 @@ use App\Http\Controllers\DefenseGapController;
 use App\Http\Controllers\SystemManageController;
 use App\Http\Controllers\MineralComparisonController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\MineralEstimationController;
 
 Route::redirect('/', '/dashboard');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -56,8 +57,10 @@ Route::prefix('accounts')->name('accounts.')->group(function () {
 });
 
 // 5. Sinkronisasi JSON Base
+// 5. Sinkronisasi JSON Base
 Route::get('/sync-json', fn () => redirect()->route('accounts.index'));
 Route::post('/sync-json', [CocSyncController::class, 'process'])->name('sync.process');
+Route::get('/sync-json/status/{jobId}', [CocSyncController::class, 'status'])->name('sync.status');
 Route::post('/sync-json/quick-api', [CocSyncController::class, 'quickRegisterFromApi'])->name('sync.quick-api');
 
 // 6. Klasifikasi Bangunan Khusus (DB MySQL)
@@ -76,3 +79,15 @@ Route::prefix('system')->name('system.')->group(function () {
 });
 Route::get('/mineral-comparison', [MineralComparisonController::class, 'index'])
     ->name('mineral-comparison.index');
+
+Route::get('/mineral-comparison/compare-two', [MineralComparisonController::class, 'compareTwo'])
+    ->name('mineral-comparison.compare-two');
+
+Route::get('/mineral-comparison/{accountId}/defenses', [MineralComparisonController::class, 'accountDefenses'])
+    ->name('mineral-comparison.account-defenses');
+
+    Route::get('/mineral-estimation', [MineralEstimationController::class, 'index'])
+    ->name('mineral-estimation.index');
+
+Route::get('/mineral-estimation/compare', [MineralEstimationController::class, 'compareWithReference'])
+    ->name('mineral-estimation.compare');
