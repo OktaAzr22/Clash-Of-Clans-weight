@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountMaxController;
 use App\Http\Controllers\CocAccountController;
 use App\Http\Controllers\CocClanController;
 use App\Http\Controllers\CocClassificationController;
@@ -8,14 +9,17 @@ use App\Http\Controllers\CocSyncController;
 use App\Http\Controllers\CocWarRotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DefenseGapController;
-use App\Http\Controllers\SystemManageController;
+use App\Http\Controllers\MaxProgressController;
 use App\Http\Controllers\MineralComparisonController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MineralEstimationController;
+use App\Http\Controllers\SystemManageController;
+use App\Http\Controllers\ThMaxStandardController;
+use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+// 2. Rotasi War Clan
 Route::prefix('clans/war-rotation')->name('clans.rotation.')->group(function () {
     Route::get('/', [CocWarRotationController::class, 'index'])->name('index');
     Route::post('/roles', [CocWarRotationController::class, 'updateRoles'])->name('roles');
@@ -24,6 +28,7 @@ Route::prefix('clans/war-rotation')->name('clans.rotation.')->group(function () 
     Route::post('/{rotation}/verify', [CocWarRotationController::class, 'toggleVerify'])->name('verify');
     Route::delete('/cycles/{cycle}', [CocWarRotationController::class, 'destroyCycle'])->name('destroy-cycle');
 });
+
 // 3. Manajemen Clan & Impor Anggota via API
 Route::prefix('clans')->name('clans.')->group(function () {
     Route::get('/', [CocClanController::class, 'index'])->name('index');
@@ -37,10 +42,10 @@ Route::prefix('clans')->name('clans.')->group(function () {
     Route::delete('/{clan}', [CocClanController::class, 'destroy'])->name('destroy');
 });
 
-// 4. Daftar & Profil Detail Akun
-// 4. Daftar & Profil Detail Akun
+// 4. Daftar, Status Max, & Profil Detail Akun
 Route::prefix('accounts')->name('accounts.')->group(function () {
     Route::get('/defense-gap', [DefenseGapController::class, 'index'])->name('defense-gap');
+
     Route::get('/', [CocAccountController::class, 'index'])->name('index');
     Route::get('/create', [CocAccountController::class, 'create'])->name('create');
     Route::post('/', [CocAccountController::class, 'store'])->name('store');
@@ -57,7 +62,6 @@ Route::prefix('accounts')->name('accounts.')->group(function () {
 });
 
 // 5. Sinkronisasi JSON Base
-// 5. Sinkronisasi JSON Base
 Route::get('/sync-json', fn () => redirect()->route('accounts.index'));
 Route::post('/sync-json', [CocSyncController::class, 'process'])->name('sync.process');
 Route::get('/sync-json/status/{jobId}', [CocSyncController::class, 'status'])->name('sync.status');
@@ -73,10 +77,13 @@ Route::prefix('classifications')->name('classifications.')->group(function () {
 // 7. Pengelompokan Akun (TH Sama & TH Sama + Pertahanan Identik)
 Route::get('/grouping', [CocGroupingController::class, 'index'])->name('grouping.index');
 
+// 8. Pengaturan Sistem
 Route::prefix('system')->name('system.')->group(function () {
     Route::get('/manage', [SystemManageController::class, 'index'])->name('manage');
     Route::post('/reset-data', [SystemManageController::class, 'resetAllData'])->name('reset-data');
 });
+
+// 9. Perbandingan & Estimasi Mineral
 Route::get('/mineral-comparison', [MineralComparisonController::class, 'index'])
     ->name('mineral-comparison.index');
 
@@ -86,8 +93,21 @@ Route::get('/mineral-comparison/compare-two', [MineralComparisonController::clas
 Route::get('/mineral-comparison/{accountId}/defenses', [MineralComparisonController::class, 'accountDefenses'])
     ->name('mineral-comparison.account-defenses');
 
-    Route::get('/mineral-estimation', [MineralEstimationController::class, 'index'])
+Route::get('/mineral-estimation', [MineralEstimationController::class, 'index'])
     ->name('mineral-estimation.index');
 
 Route::get('/mineral-estimation/compare', [MineralEstimationController::class, 'compareWithReference'])
     ->name('mineral-estimation.compare');
+
+
+// 10. Manajemen Standar Max per Town Hall (Terpisah Khusus)
+// 10. Manajemen Standar Max per Town Hall (Terpisah Khusus)
+Route::prefix('th-standards')->name('th-standards.')->group(function () {
+    Route::get('/', [ThMaxStandardController::class, 'index'])->name('index');
+    Route::post('/save', [ThMaxStandardController::class, 'save'])->name('save');
+    Route::post('/copy-from-account', [ThMaxStandardController::class, 'copyFromAccount'])->name('copy');
+    Route::post('/generate-all', [ThMaxStandardController::class, 'generateAll'])->name('generate-all');
+});
+
+Route::get('/max-progress', [MaxProgressController::class, 'index'])
+    ->name('max-progress.index');

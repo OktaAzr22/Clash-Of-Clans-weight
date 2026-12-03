@@ -22,6 +22,7 @@
             </svg>
             <span>Sync Data</span>
         </button>
+        
 
         <x-notification-bell />
     </div>
