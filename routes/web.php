@@ -14,6 +14,7 @@ use App\Http\Controllers\MineralComparisonController;
 use App\Http\Controllers\MineralEstimationController;
 use App\Http\Controllers\SystemManageController;
 use App\Http\Controllers\ThMaxStandardController;
+use App\Http\Controllers\UpgradePriorityController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -99,9 +100,6 @@ Route::get('/mineral-estimation', [MineralEstimationController::class, 'index'])
 Route::get('/mineral-estimation/compare', [MineralEstimationController::class, 'compareWithReference'])
     ->name('mineral-estimation.compare');
 
-
-// 10. Manajemen Standar Max per Town Hall (Terpisah Khusus)
-// 10. Manajemen Standar Max per Town Hall (Terpisah Khusus)
 Route::prefix('th-standards')->name('th-standards.')->group(function () {
     Route::get('/', [ThMaxStandardController::class, 'index'])->name('index');
     Route::post('/save', [ThMaxStandardController::class, 'save'])->name('save');
@@ -111,3 +109,12 @@ Route::prefix('th-standards')->name('th-standards.')->group(function () {
 
 Route::get('/max-progress', [MaxProgressController::class, 'index'])
     ->name('max-progress.index');
+
+// 12. Catatan Prioritas Upgrade & Export PDF (Terpisah Khusus)
+Route::prefix('upgrade-priorities')->name('upgrade-priorities.')->group(function () {
+    Route::get('/', [UpgradePriorityController::class, 'index'])->name('index');
+    Route::post('/account/{account}', [UpgradePriorityController::class, 'syncAccount'])->name('sync-account');
+    Route::patch('/{priority}', [UpgradePriorityController::class, 'update'])->name('update');
+    Route::delete('/{priority}', [UpgradePriorityController::class, 'destroy'])->name('destroy');
+    Route::get('/pdf', [UpgradePriorityController::class, 'exportPdf'])->name('pdf');
+});
