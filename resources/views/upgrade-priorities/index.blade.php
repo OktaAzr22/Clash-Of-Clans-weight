@@ -33,6 +33,46 @@
                 </svg>
                 Export PDF
             </a>
+            @php
+    $visiblePriorityIds = collect($rows)->pluck('id')->filter()->values()->all();
+    $isFiltered = !empty($selectedTh)
+        || !empty($selectedAccountId)
+        || (!empty($selectedStatus) && $selectedStatus !== 'all')
+        || trim((string) request('search')) !== '';
+@endphp
+
+@if (count($visiblePriorityIds) > 0)
+    <div class="flex flex-wrap items-center gap-2">
+        @if ($isFiltered)
+            <form method="POST"
+                  action="{{ route('upgrade-priorities.destroy-all') }}"
+                  onsubmit="return confirm('Hapus semua ({{ count($visiblePriorityIds) }}) catatan prioritas yang sedang tampil sesuai filter?');"
+                  class="inline">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" name="mode" value="filtered">
+                <input type="hidden" name="ids_csv" value="{{ implode(',', $visiblePriorityIds) }}">
+                <button type="submit"
+                        class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                    Hapus yang Tampil ({{ count($visiblePriorityIds) }})
+                </button>
+            </form>
+        @endif
+
+        <form method="POST"
+              action="{{ route('upgrade-priorities.destroy-all') }}"
+              onsubmit="return confirm('PERINGATAN: Hapus SEMUA catatan prioritas dari seluruh akun? Tindakan ini tidak bisa dibatalkan.');"
+              class="inline">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="mode" value="all">
+            <button type="submit"
+                    class="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                Hapus Semua Data
+            </button>
+        </form>
+    </div>
+@endif
         </div>
     </div>
 

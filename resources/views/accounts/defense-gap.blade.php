@@ -72,61 +72,7 @@
         </div>
     </div>
 @else
-    {{-- KARTU RINGKASAN STATUS SETIAP AKUN DI TH INI --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
-        @foreach ($accounts_summary as $item)
-            @php
-                $acc = $item['account'];
-                $missing = $item['total_missing_levels'];
-            @endphp
-            <div class="bg-white rounded-2xl border {{ $missing === 0 ? 'border-emerald-300' : 'border-amber-300' }} p-4 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <a href="{{ route('accounts.show', $acc) }}"
-                               class="font-extrabold text-base text-slate-900 hover:text-indigo-600 truncate block">
-                                {{ $acc->name }}
-                            </a>
-                            <span class="font-mono text-[11px] text-slate-500">{{ $acc->tag }}</span>
-                        </div>
-
-                        @if ($missing === 0)
-                            <span class="shrink-0 bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">
-                                ✓ Tertinggi
-                            </span>
-                        @else
-                            <span class="shrink-0 bg-amber-400 text-slate-950 text-xs font-extrabold px-2.5 py-1 rounded-lg">
-                                -{{ $missing }} Lv
-                            </span>
-                        @endif
-                    </div>
-
-                    <div class="mt-3 text-xs">
-                        @if ($missing === 0)
-                            <p class="text-emerald-700 font-semibold">
-                                Semua bangunan sudah berada di level tertinggi TH {{ $active_th }}.
-                            </p>
-                        @else
-                            <p class="text-slate-600 leading-relaxed">
-                                <span class="font-bold text-slate-800">Kurang di:</span>
-                                {{ implode(', ', $item['short_notes']) }}
-                            </p>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <span class="text-slate-400">
-                        {{ $acc->last_synced_at ? 'Update ' . $acc->last_synced_at->diffForHumans() : '' }}
-                    </span>
-                    <a href="{{ route('accounts.show', $acc) }}" class="font-bold text-indigo-600 hover:underline">
-                        Update JSON →
-                    </a>
-                </div>
-            </div>
-        @endforeach
-    </div>
-
+    
     {{-- TABEL PERBANDINGAN LANGSUNG SEMUA AKUN VS PATOKAN TERTINGGI --}}
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">

@@ -267,6 +267,11 @@
             </div>
         @endforeach
     </nav>
+    <a href="{{ route('manual-buildings.index') }}"
+   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition {{ request()->routeIs('manual-buildings.*') ? 'bg-blue-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+    <span>Edit Bangunan Manual</span>
+</a>
+
 
     <!-- Footer Sidebar -->
     <div class="p-3 border-t border-slate-800/90 space-y-2 shrink-0">

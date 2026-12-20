@@ -30,6 +30,15 @@ class SupercellJsonSyncService
         'sceneries2',
     ];
 
+    public const IGNORED_ITEM_CODES = [
+        1000093, // Helper Hut (sebelumnya salah terbaca "Super Wizard Tower" di JSON)
+    ];
+
+    // Item kategori 'buildings' yang hanya disimpan mulai Town Hall tertentu
+    public const MIN_TH_ITEM_CODES = [
+        1000015 => 14, // Builder's Hut (baru bisa di-upgrade mulai TH 14)
+    ];
+
     public function syncFromJsonString(string $rawJson): array
     {
         $decoded = json_decode($rawJson, true);
@@ -84,6 +93,17 @@ class SupercellJsonSyncService
             $normalizedItems = $this->normalizeAccountItems($accPayload);
             $thLevel = $this->extractTownHallLevel($accPayload, $normalizedItems);
             $bhLevel = $this->extractBuilderHallLevel($accPayload, $normalizedItems);
+
+            // Hapus bangunan yang belum memenuhi syarat TH minimum (mis. Builder's Hut di bawah TH 14)
+            if ($thLevel !== null) {
+                $normalizedItems = array_values(array_filter($normalizedItems, function ($item) use ($thLevel) {
+                    $minTh = self::MIN_TH_ITEM_CODES[$item['item_code']] ?? null;
+                    if ($minTh !== null && $item['category'] === 'buildings' && $thLevel < $minTh) {
+                        return false;
+                    }
+                    return true;
+                }));
+            }
 
             $fingerprintPayload = [
                 'th' => $thLevel,
@@ -185,6 +205,11 @@ class SupercellJsonSyncService
             if ($isNamedFormat) {
                 foreach ($entries as $entry) {
                     $code = (int) ($entry['id'] ?? 0);
+
+                    if (in_array($code, self::IGNORED_ITEM_CODES, true)) {
+                        continue;
+                    }
+
                     $levels = is_array($entry['levels'] ?? null) ? $entry['levels'] : [];
                     usort($levels, fn($a, $b) => ($a['lvl'] ?? 0) <=> ($b['lvl'] ?? 0));
 
@@ -195,10 +220,16 @@ class SupercellJsonSyncService
                         }
                     }
 
+                    // Untuk 'buildings', jangan ambil label 'name' dari JSON jika ID belum ada di DB
+                    // supaya mapping Apps Script yang salah tidak tersimpan permanen ke CocItemDefinition.
+                    $itemName = $category === 'buildings'
+                        ? ($knownNames[$code] ?? "Item #{$code}")
+                        : ($knownNames[$code] ?? $entry['name'] ?? "Item #{$code}");
+
                     $normalized[] = [
                         'category' => $category,
                         'item_code' => $code,
-                        'item_name' => (string) ($knownNames[$code] ?? $entry['name'] ?? 'Unknown Item'),
+                        'item_name' => (string) $itemName,
                         'total_count' => (int) ($entry['total_count'] ?? 1),
                         'max_level' => $maxLvl,
                         'levels_detail' => $levels,
@@ -209,6 +240,9 @@ class SupercellJsonSyncService
                 foreach ($entries as $rawEntry) {
                     if (is_numeric($rawEntry)) {
                         $code = (int) $rawEntry;
+                        if (in_array($code, self::IGNORED_ITEM_CODES, true)) {
+                            continue;
+                        }
                         $grouped[$code]['item_code'] = $code;
                         $grouped[$code]['item_name'] = $knownNames[$code] ?? "Item #{$code}";
                         $grouped[$code]['total_count'] = ($grouped[$code]['total_count'] ?? 0) + 1;
@@ -218,6 +252,9 @@ class SupercellJsonSyncService
 
                     if (is_array($rawEntry) && isset($rawEntry['data'])) {
                         $code = (int) $rawEntry['data'];
+                        if (in_array($code, self::IGNORED_ITEM_CODES, true)) {
+                            continue;
+                        }
                         $cnt = isset($rawEntry['cnt']) && $rawEntry['cnt'] > 0 ? (int) $rawEntry['cnt'] : 1;
                         $lvl = isset($rawEntry['lvl']) ? (int) $rawEntry['lvl'] : null;
 

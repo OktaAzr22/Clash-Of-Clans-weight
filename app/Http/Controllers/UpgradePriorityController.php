@@ -321,4 +321,36 @@ class UpgradePriorityController extends Controller
 
         return implode(', ', $parts);
     }
+    public function destroyAll(Request $request)
+{
+    $mode = $request->input('mode', 'all');
+
+    if ($mode === 'filtered') {
+        // Pakai 1 string CSV agar tidak terkena batas max_input_vars PHP saat data ratusan/ribuan baris
+        $rawCsv = (string) $request->input('ids_csv', '');
+        $ids = collect(explode(',', $rawCsv))
+            ->map(fn ($id) => trim($id))
+            ->filter(fn ($id) => ctype_digit($id) && (int) $id > 0)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (count($ids) === 0) {
+            return back()->with('error', 'Tidak ada catatan prioritas yang cocok untuk dihapus.');
+        }
+
+        $deleted = CocAccountPriority::whereIn('id', $ids)->delete();
+
+        return back()->with('success', "Berhasil menghapus {$deleted} catatan prioritas yang sedang tampil.");
+    }
+
+    $deleted = CocAccountPriority::query()->delete();
+
+    if ($deleted === 0) {
+        return back()->with('error', 'Tidak ada catatan prioritas untuk dihapus.');
+    }
+
+    return back()->with('success', "Berhasil menghapus semua ({$deleted}) catatan prioritas.");
+}
 }

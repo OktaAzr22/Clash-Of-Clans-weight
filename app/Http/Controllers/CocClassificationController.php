@@ -53,8 +53,12 @@ class CocClassificationController extends Controller
         $assignments = $request->input('assignments', []);
 
         foreach ($assignments as $defId => $subCatId) {
+            $normalizedSubCatId = is_numeric($subCatId) && (int) $subCatId > 0
+                ? (int) $subCatId
+                : null;
+
             CocItemDefinition::where('id', (int) $defId)->update([
-                'coc_sub_category_id' => $subCatId !== '' ? (int) $subCatId : null,
+                'coc_sub_category_id' => $normalizedSubCatId,
             ]);
         }
 

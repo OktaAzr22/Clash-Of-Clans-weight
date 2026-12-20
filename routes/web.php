@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountMaxController;
+use App\Http\Controllers\BulkBuildingController;
 use App\Http\Controllers\CocAccountController;
 use App\Http\Controllers\CocClanController;
 use App\Http\Controllers\CocClassificationController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\CocSyncController;
 use App\Http\Controllers\CocWarRotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DefenseGapController;
+use App\Http\Controllers\ManualBuildingController;
 use App\Http\Controllers\MaxProgressController;
 use App\Http\Controllers\MineralComparisonController;
 use App\Http\Controllers\MineralEstimationController;
@@ -116,5 +118,15 @@ Route::prefix('upgrade-priorities')->name('upgrade-priorities.')->group(function
     Route::post('/account/{account}', [UpgradePriorityController::class, 'syncAccount'])->name('sync-account');
     Route::patch('/{priority}', [UpgradePriorityController::class, 'update'])->name('update');
     Route::delete('/{priority}', [UpgradePriorityController::class, 'destroy'])->name('destroy');
+    Route::delete('/destroy-all', [UpgradePriorityController::class, 'destroyAll'])->name('destroy-all');
     Route::get('/pdf', [UpgradePriorityController::class, 'exportPdf'])->name('pdf');
 });
+
+
+Route::prefix('manual-buildings')->name('manual-buildings.')->group(function () {
+    Route::get('/', [ManualBuildingController::class, 'index'])->name('index');
+    Route::post('/{account}/items', [ManualBuildingController::class, 'storeItem'])->name('items.store');
+    Route::put('/{account}/items/{item}', [ManualBuildingController::class, 'updateItem'])->name('items.update');
+    Route::delete('/{account}/items/{item}', [ManualBuildingController::class, 'destroyItem'])->name('items.destroy');
+});
+
