@@ -1,8 +1,6 @@
 <?php
 
-use App\Http\Controllers\AccountMaxController;
 use App\Http\Controllers\AccountTierController;
-use App\Http\Controllers\BulkBuildingController;
 use App\Http\Controllers\CocAccountController;
 use App\Http\Controllers\CocClanController;
 use App\Http\Controllers\CocClassificationController;
@@ -18,7 +16,6 @@ use App\Http\Controllers\MineralEstimationController;
 use App\Http\Controllers\SystemManageController;
 use App\Http\Controllers\ThMaxStandardController;
 use App\Http\Controllers\UpgradePriorityController;
-use App\Http\Controllers\BuildingSearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');

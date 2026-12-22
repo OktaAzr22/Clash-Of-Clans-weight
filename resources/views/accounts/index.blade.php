@@ -2,10 +2,43 @@
 
 @section('title', 'Daftar Akun Clash of Clans')
 
+@push('styles')
+<style>
+    /* Ubah tombol partial Status War menjadi tombol ikon ringkas di kolom Aksi */
+    .war-icon-wrap button {
+        width: 2.125rem !important;
+        height: 2.125rem !important;
+        padding: 0 !important;
+        border-radius: 0.5rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0 !important;
+        line-height: 0 !important;
+        gap: 0 !important;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .war-icon-wrap button svg {
+        width: 1rem !important;
+        height: 1rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    .war-icon-wrap button .war-legacy-dot {
+        display: none !important;
+    }
+</style>
+@endpush
+
 @section('content')
 @php
+    $search        = $search ?? '';
+    $thFilter      = $thFilter ?? '';
+    $availableTh   = $availableTh ?? ($availableThLevels ?? collect());
     $warFilter     = $warFilter ?? 'all';
-    $hasFilter     = $search !== '' || ($thFilter !== null && $thFilter !== '') || $warFilter !== 'all';
+    $hasFilter     = $search !== '' ? true : (($thFilter !== null && $thFilter !== '') ? true : $warFilter !== 'all');
     $totalAccounts = $accounts->total();
     $shownCount    = $accounts->count();
 @endphp
@@ -25,7 +58,7 @@
                 Daftar Akun <span class="text-amber-300">Clash of Clans</span>
             </h1>
             <p class="text-sm text-indigo-100/80 mt-2 max-w-2xl leading-relaxed">
-                Kelola seluruh akun yang tersimpan di perangkat lokal. Klik tombol <strong class="text-white">Ikut War / Cadangan</strong> pada kolom Status War untuk menandai roster war.
+                Kelola seluruh akun yang tersimpan di perangkat lokal. Klik ikon <strong class="text-white">Status War (Ikut War / Cadangan)</strong> pada kolom Aksi untuk menandai roster war.
             </p>
 
             <div class="mt-4 flex flex-wrap items-center gap-2">
@@ -46,7 +79,6 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 Akun Baru
             </a>
-            
         </div>
     </div>
 </div>
@@ -69,22 +101,19 @@
         <form id="accountsLiveFilterForm" method="GET" action="{{ route('accounts.index') }}" data-no-loader
               class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
             <div class="relative flex-1 sm:w-64">
-                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
                 <input id="accountSearchInput" type="text" name="search" value="{{ $search }}" autocomplete="off"
                        placeholder="Cari nama akun, #TAG, clan..."
-                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white pl-9 pr-9 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white pl-8 pr-8 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
 
                 <button type="button" id="resetFilterBtn" title="Reset pencarian & filter" aria-label="Reset pencarian"
-                        class="{{ $hasFilter ? '' : 'hidden' }} absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                        class="{{ $hasFilter ? '' : 'hidden' }} absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
-
-                <svg id="accountSearchSpinner" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-indigo-600 pointer-events-none" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
-                </svg>
             </div>
 
             {{-- Filter Town Hall --}}
@@ -112,31 +141,41 @@
         </form>
     </div>
 
-    {{-- Kontainer Tabel yang Diperbarui Otomatis via AJAX --}}
-    <div id="accountsTableContainer" class="transition-opacity duration-150">
+    {{-- Kontainer Tabel yang Diperbarui Otomatis --}}
+    <div id="accountsTableContainer">
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50/70 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                <thead class="bg-slate-50/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                     <tr>
                         <th class="px-5 py-3 font-bold">Nama Akun</th>
                         <th class="px-5 py-3 font-bold hidden md:table-cell">Clan</th>
                         <th class="px-5 py-3 font-bold">TH / BH</th>
-                        <th class="px-5 py-3 font-bold">Status War</th>
+                        <th class="px-5 py-3 font-bold">
+                            <div>Progres Max</div>
+                            <div class="text-[9px] font-medium normal-case tracking-normal text-slate-400">Tanpa Wall</div>
+                        </th>
                         <th class="px-5 py-3 font-bold hidden lg:table-cell">Status Data</th>
                         <th class="px-5 py-3 font-bold text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse ($accounts as $account)
-                        <tr class="group hover:bg-indigo-50/40 dark:hover:bg-slate-800/40 transition-colors">
+                        @php
+                            $isFirstRow  = $loop->first;
+                            $isWarRoster = (bool) ($account->is_war_roster ?? false);
+                            $maxPct      = $account->max_progress_no_wall;
+                        @endphp
+                        <tr class="group hover:bg-indigo-100/65 dark:hover:bg-indigo-950/45 transition-colors duration-150">
                             {{-- Nama Akun & Tag --}}
                             <td class="px-5 py-3.5 align-middle">
                                 <div class="flex flex-col items-start gap-1 min-w-0">
-                                    <span class="font-bold text-slate-900 dark:text-white leading-tight truncate max-w-[220px]">{{ $account->name }}</span>
+                                    <span class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-950 dark:group-hover:text-indigo-200 leading-tight truncate max-w-[220px] transition-colors">
+                                        {{ $account->name }}
+                                    </span>
                                     <button type="button" onclick="copyTag(this, '{{ $account->tag }}')" title="Klik untuk menyalin tag"
-                                            class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-md transition">
+                                            class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-200/70 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-md transition">
                                         <span class="tag-text">{{ $account->tag }}</span>
-                                        <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                        <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     </button>
                                 </div>
                             </td>
@@ -179,9 +218,42 @@
                                 @endif
                             </td>
 
-                            {{-- Toggle Status War (Ikut War / Cadangan) --}}
-                            <td class="px-5 py-3.5 align-middle">
-                                @include('accounts.partials.war-roster-toggle', ['account' => $account])
+                            {{-- Progres Max Akun (Tidak Termasuk Wall) --}}
+                            <td class="px-5 py-3.5 align-middle whitespace-nowrap">
+                                @if ($maxPct !== null)
+                                    @php
+                                        $isComplete = $maxPct >= 100;
+                                        $barColor = $isComplete
+                                            ? 'bg-emerald-500'
+                                            : ($maxPct >= 75
+                                                ? 'bg-indigo-600'
+                                                : ($maxPct >= 45 ? 'bg-amber-500' : 'bg-rose-500'));
+                                        $textColor = $isComplete
+                                            ? 'text-emerald-700 dark:text-emerald-300'
+                                            : ($maxPct >= 75
+                                                ? 'text-indigo-700 dark:text-indigo-300'
+                                                : ($maxPct >= 45 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'));
+                                        $formattedPct = fmod((float) $maxPct, 1.0) === 0.0
+                                            ? number_format($maxPct, 0)
+                                            : number_format($maxPct, 1);
+                                    @endphp
+                                    <div class="w-28 sm:w-32" title="{{ number_format($account->max_progress_current) }} / {{ number_format($account->max_progress_target) }} level (tanpa Wall)">
+                                        <div class="flex items-baseline justify-between gap-1.5 mb-1">
+                                            <span class="text-xs font-extrabold {{ $textColor }}">
+                                                {{ $formattedPct }}%
+                                            </span>
+                                            <span class="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                                                {{ $account->max_progress_current }}/{{ $account->max_progress_target }}
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                                            <div class="h-full rounded-full {{ $barColor }} transition-all duration-300"
+                                                 style="width: {{ min(100, max(0, $maxPct)) }}%"></div>
+                                        </div>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400 text-xs">—</span>
+                                @endif
                             </td>
 
                             {{-- Sync status --}}
@@ -203,13 +275,33 @@
                                 @endif
                             </td>
 
-                            {{-- Actions --}}
+                            {{-- Actions (Hanya Icon + Span Muncul Saat Hover Area Icon) --}}
                             <td class="px-5 py-3.5 align-middle text-right whitespace-nowrap">
-                                <a href="{{ route('accounts.show', ['account' => $account, 'view' => 'defense']) }}"
-                                   class="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                                    <span>Pertahanan</span>
-                                </a>
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    {{-- Icon Toggle Status War --}}
+                                    <div class="war-icon-wrap group/war relative inline-flex items-center justify-center">
+                                        @include('accounts.partials.war-roster-toggle', ['account' => $account])
+                                        <span class="war-tooltip pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/war:opacity-100 group-hover/war:scale-100 transition-all duration-150 z-30">
+                                            <span class="war-tooltip-text">{{ $isWarRoster ? 'Ikut War' : 'Cadangan' }}</span>
+                                            <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} left-1/2 -translate-x-1/2 border-4 border-transparent"></span>
+                                        </span>
+                                    </div>
+
+                                    {{-- Icon Pertahanan --}}
+                                    <div class="group/def relative inline-flex items-center justify-center">
+                                        <a href="{{ route('accounts.show', ['account' => $account, 'view' => 'defense']) }}"
+                                           aria-label="Pertahanan"
+                                           class="w-[2.125rem] h-[2.125rem] inline-flex items-center justify-center bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg transition">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                            </svg>
+                                        </a>
+                                        <span class="pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} right-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/def:opacity-100 group-hover/def:scale-100 transition-all duration-150 z-30">
+                                            Pertahanan
+                                            <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} right-3 border-4 border-transparent"></span>
+                                        </span>
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -270,6 +362,40 @@
         }).catch(() => {});
     }
 
+    function syncWarIconButtons(root = document) {
+        const activeIconSvg = `<svg data-war-icon class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        const benchIconSvg  = `<svg data-war-icon class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+
+        root.querySelectorAll('.war-icon-wrap').forEach((wrap) => {
+            const btn = wrap.querySelector('button');
+            const tooltipText = wrap.querySelector('.war-tooltip-text');
+            if (!btn) return;
+
+            const rawText = (btn.textContent || '').trim();
+            const isActive = /ikut\s*war/i.test(rawText);
+            const label = rawText !== '' ? rawText : (isActive ? 'Ikut War' : 'Cadangan');
+
+            if (tooltipText && tooltipText.textContent !== label) {
+                tooltipText.textContent = label;
+            }
+            btn.setAttribute('aria-label', label);
+
+            // Sembunyikan titik bulat bawaan jika ada agar digantikan ikon SVG
+            const dot = btn.querySelector('span:not([data-war-icon])');
+            if (dot && !dot.classList.contains('war-legacy-dot')) {
+                dot.classList.add('war-legacy-dot');
+            }
+
+            const desiredState = isActive ? 'active' : 'bench';
+            const existingIcon = btn.querySelector('[data-war-icon]');
+            if (!existingIcon || btn.dataset.warIconState !== desiredState) {
+                if (existingIcon) existingIcon.remove();
+                btn.insertAdjacentHTML('afterbegin', isActive ? activeIconSvg : benchIconSvg);
+                btn.dataset.warIconState = desiredState;
+            }
+        });
+    }
+
     const AccountsLiveFilter = {
         baseUrl: @js(route('accounts.index')),
         debounceTimer: null,
@@ -309,27 +435,17 @@
             const resetBtn = document.getElementById('resetFilterBtn');
             if (!resetBtn) return;
 
-            if (search !== '' || th !== '' || warFilter !== 'all') {
-                resetBtn.classList.remove('hidden');
-            } else {
-                resetBtn.classList.add('hidden');
-            }
+            resetBtn.classList.toggle('hidden', search === '' && th === '' && warFilter === 'all');
         },
 
         async fetchTable(customUrl = null) {
             const targetUrl = this.buildUrl(customUrl);
             const container = document.getElementById('accountsTableContainer');
-            const spinner = document.getElementById('accountSearchSpinner');
-            const resetBtn = document.getElementById('resetFilterBtn');
 
             if (this.abortController) {
                 this.abortController.abort();
             }
             this.abortController = new AbortController();
-
-            if (resetBtn) resetBtn.classList.add('hidden');
-            if (spinner) spinner.classList.remove('hidden');
-            if (container) container.classList.add('opacity-60');
 
             try {
                 const response = await fetch(targetUrl, {
@@ -347,6 +463,7 @@
 
                 if (container && newContainer) {
                     container.innerHTML = newContainer.innerHTML;
+                    syncWarIconButtons(container);
                 }
                 if (newCountText) {
                     const currentCount = document.getElementById('accountsCountText');
@@ -360,10 +477,6 @@
                 if (err.name !== 'AbortError') {
                     console.error('Gagal memuat data akun:', err);
                 }
-            } finally {
-                if (spinner) spinner.classList.add('hidden');
-                if (container) container.classList.remove('opacity-60');
-                this.toggleResetBtn();
             }
         },
 
@@ -403,7 +516,7 @@
                     clearTimeout(this.debounceTimer);
                     this.debounceTimer = setTimeout(() => {
                         this.fetchTable();
-                    }, 280);
+                    }, 150);
                 });
 
                 searchInput.addEventListener('keydown', (e) => {
@@ -441,11 +554,22 @@
                     e.preventDefault();
                     this.fetchTable(pageLink.href);
                 });
+
+                // Sinkronkan ulang ikon & tooltip saat tombol Status War diklik (AJAX toggle)
+                const observer = new MutationObserver(() => {
+                    syncWarIconButtons(container);
+                });
+                observer.observe(container, {
+                    childList: true,
+                    subtree: true,
+                    characterData: true,
+                });
             }
         }
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+        syncWarIconButtons();
         AccountsLiveFilter.init();
     });
 </script>

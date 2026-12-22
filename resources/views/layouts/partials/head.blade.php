@@ -19,16 +19,17 @@
     })();
 </script>
 
-
 @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 @else
     <script src="https://cdn.tailwindcss.com"></script>
 @endif
 <script>
-    tailwind.config = {
-        darkMode: 'class',
-    };
+    if (typeof tailwind !== 'undefined') {
+        tailwind.config = {
+            darkMode: 'class',
+        };
+    }
 
     if (localStorage.getItem('coc_theme') === 'dark') {
         document.documentElement.classList.add('dark');
@@ -81,6 +82,36 @@
         }
         html.sidebar-collapsed #appSidebar .sidebar-nav-link.is-active svg {
             color: #fbbf24 !important;
+        }
+    }
+
+    @keyframes cocFadeSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .coc-enter {
+        opacity: 0;
+        animation: cocFadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .coc-delay-1 { animation-delay: 40ms; }
+    .coc-delay-2 { animation-delay: 90ms; }
+    .coc-delay-3 { animation-delay: 140ms; }
+    .coc-delay-4 { animation-delay: 190ms; }
+    .coc-delay-5 { animation-delay: 240ms; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .coc-enter {
+            opacity: 1 !important;
+            animation: none !important;
+            transform: none !important;
         }
     }
 </style>

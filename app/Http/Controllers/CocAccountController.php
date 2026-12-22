@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\CocAccount;
+use App\Models\CocAccountItem;
 use App\Models\CocItemDefinition;
+use App\Models\CocMineralLog;
 use App\Models\CocSubCategory;
+use App\Models\CocThMaxStandard;
 use App\Services\ClashOfClansApiService;
 use Illuminate\Http\Request;
-use App\Models\CocMineralLog;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
 class CocAccountController extends Controller
@@ -34,8 +37,9 @@ class CocAccountController extends Controller
 
     public function index(Request $request)
     {
-        $search = trim((string) $request->input('search', ''));
-        $thFilter = $request->input('th');
+        $search    = trim((string) $request->input('search', ''));
+        $thFilter  = $request->input('th');
+        $warFilter = (string) $request->input('war_filter', 'all');
 
         $query = CocAccount::query()->withCount('items');
 
@@ -44,6 +48,7 @@ class CocAccountController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('tag', 'like', "%{$search}%")
                   ->orWhere('clan_name', 'like', "%{$search}%")
+                  ->orWhere('clan_tag', 'like', "%{$search}%")
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
@@ -52,24 +57,139 @@ class CocAccountController extends Controller
             $query->where('town_hall_level', (int) $thFilter);
         }
 
-        $accounts = $query->orderByDesc('updated_at')->paginate(15)->withQueryString();
-        $availableTh = CocAccount::whereNotNull('town_hall_level')
-            ->distinct()
-            ->orderByDesc('town_hall_level')
-            ->pluck('town_hall_level');
-
-        $warFilter = $request->input('war_filter', 'all');
-
         if ($warFilter === 'roster') {
             $query->where('is_war_roster', true);
         } elseif ($warFilter === 'needs_update') {
             $query->where('needs_mineral_update', true);
         }
 
-        $warRosterCount = CocAccount::where('is_war_roster', true)->count();
+        $accounts = $query->orderByDesc('updated_at')->paginate(15)->withQueryString();
+
+        // Hitung Progres Max Akun tanpa Wall (mengikuti standar CocThMaxStandard)
+        $this->attachMaxProgressWithoutWall($accounts->getCollection());
+
+        $availableTh = CocAccount::whereNotNull('town_hall_level')
+            ->distinct()
+            ->orderByDesc('town_hall_level')
+            ->pluck('town_hall_level');
+
+        $warRosterCount          = CocAccount::where('is_war_roster', true)->count();
         $needsMineralUpdateCount = CocAccount::where('needs_mineral_update', true)->count();
 
-        return view('accounts.index', compact('accounts', 'search', 'thFilter', 'availableTh'));
+        return view('accounts.index', compact(
+            'accounts',
+            'search',
+            'thFilter',
+            'availableTh',
+            'warFilter',
+            'warRosterCount',
+            'needsMineralUpdateCount'
+        ));
+    }
+
+    /**
+     * Menghitung persentase progres maksimal bangunan Home Village (tidak termasuk Wall)
+     * menggunakan CocThMaxStandard agar identik dengan halaman /max-progress.
+     */
+    private function attachMaxProgressWithoutWall(Collection $accounts): void
+    {
+        foreach ($accounts as $account) {
+            $account->max_progress_no_wall = null;
+            $account->max_progress_current = 0;
+            $account->max_progress_target  = 0;
+        }
+
+        if ($accounts->isEmpty()) {
+            return;
+        }
+
+        $relevantThs = $accounts->pluck('town_hall_level')
+            ->filter(fn ($th) => $th !== null && (int) $th > 0)
+            ->map(fn ($th) => (int) $th)
+            ->unique()
+            ->values();
+
+        if ($relevantThs->isEmpty()) {
+            return;
+        }
+
+        $buildingCodes = CocItemDefinition::where('category', 'buildings')->pluck('item_code');
+
+        $standardsByTh = CocThMaxStandard::with('definition')
+            ->whereIn('town_hall_level', $relevantThs)
+            ->whereIn('item_code', $buildingCodes)
+            ->get()
+            ->groupBy('town_hall_level');
+
+        $itemsByAccount = CocAccountItem::whereIn('coc_account_id', $accounts->pluck('id'))
+            ->where('category', 'buildings')
+            ->get()
+            ->groupBy('coc_account_id')
+            ->map(fn (Collection $items) => $items->keyBy('item_code'));
+
+        foreach ($accounts as $account) {
+            $th = (int) ($account->town_hall_level ?? 0);
+            if ($th <= 0) {
+                continue;
+            }
+
+            $standards  = $standardsByTh->get($th, collect());
+            $ownedItems = $itemsByAccount->get($account->id, collect());
+
+            if ($standards->isEmpty() || $ownedItems->isEmpty()) {
+                continue;
+            }
+
+            $nonWallEarned = 0;
+            $nonWallTarget = 0;
+
+            foreach ($standards as $std) {
+                $owned    = $ownedItems->get($std->item_code);
+                $itemName = $std->definition?->item_name ?? $owned?->item_name ?? (string) $std->item_code;
+
+                // Kecualikan Wall (item_code 1000010)
+                if ((string) $std->item_code === '1000010' || strtolower($itemName) === 'wall') {
+                    continue;
+                }
+
+                $maxCount     = (int) $std->max_count;
+                $maxLevel     = (int) $std->max_level;
+                $targetPoints = $maxCount * $maxLevel;
+                $earnedPoints = min($targetPoints, $this->calculateEarnedPoints($owned, $maxLevel));
+
+                $nonWallEarned += $earnedPoints;
+                $nonWallTarget += $targetPoints;
+            }
+
+            if ($nonWallTarget > 0) {
+                $account->max_progress_no_wall = round(($nonWallEarned / $nonWallTarget) * 100, 2);
+                $account->max_progress_current = $nonWallEarned;
+                $account->max_progress_target  = $nonWallTarget;
+            }
+        }
+    }
+
+    private function calculateEarnedPoints(?CocAccountItem $owned, int $capLevel): int
+    {
+        if (!$owned) {
+            return 0;
+        }
+
+        $details = is_string($owned->levels_detail)
+            ? json_decode($owned->levels_detail, true)
+            : $owned->levels_detail;
+
+        if (is_array($details) && !empty($details)) {
+            $points = 0;
+            foreach ($details as $entry) {
+                $lvl     = min((int) ($entry['lvl'] ?? 0), $capLevel);
+                $cnt     = (int) ($entry['count'] ?? 1);
+                $points += ($lvl * $cnt);
+            }
+            return $points;
+        }
+
+        return min((int) $owned->max_level, $capLevel) * (int) ($owned->total_count ?? 1);
     }
 
     public function create(Request $request)
@@ -134,6 +254,9 @@ class CocAccountController extends Controller
 
     public function show(Request $request, CocAccount $account)
     {
+        // Hitung persentase Progres Max Akun (tanpa Wall) untuk ditampilkan di Card Profil
+        $this->attachMaxProgressWithoutWall(collect([$account]));
+
         $viewMode = $request->query('view', 'defense'); // 'defense' atau 'all'
         $subCategoryFilter = $request->query('sub_category', '');
         $itemSearch = trim((string) $request->query('q', ''));
@@ -146,6 +269,9 @@ class CocAccountController extends Controller
         $allItems = $account->items()
             ->orderBy('item_name')
             ->get();
+
+        // Ambil nilai mineral aktual, atau fallback otomatis ke akun kembar / estimasi TH yang sama
+        $mineralInfo = $this->resolveAccountMineralDisplay($account, $allItems);
 
         // Filter khusus Pertahanan Desa Asal saja
         $defenseSubCatIds = $subCategories->where('is_defense', true)->pluck('id')->all();
@@ -203,6 +329,7 @@ class CocAccountController extends Controller
 
         return view('accounts.show', [
             'account' => $account,
+            'mineralInfo' => $mineralInfo,
             'viewMode' => $viewMode,
             'subCategories' => $subCategories,
             'subCategoryFilter' => $subCategoryFilter,
@@ -211,6 +338,132 @@ class CocAccountController extends Controller
             'groupedByCategory' => $groupedByCategory,
             'codeToSubCatMap' => $codeToSubCatMap,
         ]);
+    }
+
+    /**
+     * Mengambil nilai mineral akun; jika belum diisi, cari dari akun identik atau terdekat pada TH yang sama.
+     */
+    private function resolveAccountMineralDisplay(CocAccount $account, Collection $allItems): array
+    {
+        if ($account->war_mineral_ge !== null) {
+            return [
+                'ge' => (int) $account->war_mineral_ge,
+                'de' => $account->war_mineral_de !== null ? (int) $account->war_mineral_de : null,
+                'source' => 'exact',
+                'ref_name' => null,
+            ];
+        }
+
+        if (!$account->town_hall_level) {
+            return [
+                'ge' => null,
+                'de' => null,
+                'source' => 'empty',
+                'ref_name' => null,
+            ];
+        }
+
+        $candidates = CocAccount::with(['items' => function ($q) {
+            $q->whereIn('category', ['buildings', 'traps', 'heroes']);
+        }])
+            ->where('id', '!=', $account->id)
+            ->where('town_hall_level', $account->town_hall_level)
+            ->whereNotNull('war_mineral_ge')
+            ->get();
+
+        if ($candidates->isEmpty()) {
+            return [
+                'ge' => null,
+                'de' => null,
+                'source' => 'empty',
+                'ref_name' => null,
+            ];
+        }
+
+        $myRelevantItems = $allItems->whereIn('category', ['buildings', 'traps', 'heroes']);
+        [$mySig, $myScore] = $this->buildWeightSignature($myRelevantItems);
+
+        if ($mySig !== '') {
+            // 1. Prioritaskan akun dengan susunan bangunan/hero 100% identik
+            foreach ($candidates as $cand) {
+                [$candSig] = $this->buildWeightSignature($cand->items);
+                if ($candSig === $mySig) {
+                    return [
+                        'ge' => (int) $cand->war_mineral_ge,
+                        'de' => $cand->war_mineral_de !== null ? (int) $cand->war_mineral_de : null,
+                        'source' => 'twin',
+                        'ref_name' => $cand->name,
+                    ];
+                }
+            }
+
+            // 2. Jika tidak ada yang 100% identik, ambil estimasi dari bobot terdekat di TH yang sama
+            $closest = $candidates
+                ->filter(fn (CocAccount $c) => $c->items->isNotEmpty())
+                ->sortBy(function (CocAccount $cand) use ($myScore) {
+                    [, $candScore] = $this->buildWeightSignature($cand->items);
+                    return abs($candScore - $myScore);
+                })
+                ->first();
+
+            if ($closest) {
+                return [
+                    'ge' => (int) $closest->war_mineral_ge,
+                    'de' => $closest->war_mineral_de !== null ? (int) $closest->war_mineral_de : null,
+                    'source' => 'estimate',
+                    'ref_name' => $closest->name,
+                ];
+            }
+        }
+
+        $fallback = $candidates->sortByDesc('war_mineral_ge')->first();
+
+        return [
+            'ge' => (int) $fallback->war_mineral_ge,
+            'de' => $fallback->war_mineral_de !== null ? (int) $fallback->war_mineral_de : null,
+            'source' => 'estimate',
+            'ref_name' => $fallback->name,
+        ];
+    }
+
+    /**
+     * Menghasilkan signature susunan level & total skor bobot item (kecuali Wall).
+     */
+    private function buildWeightSignature(Collection $items): array
+    {
+        $parts = [];
+        $totalScore = 0;
+
+        $sorted = $items->sortBy(fn ($i) => "{$i->category}:{$i->item_code}");
+
+        foreach ($sorted as $item) {
+            // Abaikan Wall (1000010) karena tidak memengaruhi bobot war
+            if ((int) $item->item_code === 1000010) {
+                continue;
+            }
+
+            $details = is_string($item->levels_detail)
+                ? json_decode($item->levels_detail, true)
+                : $item->levels_detail;
+
+            $levelTokens = [];
+            if (is_array($details) && !empty($details)) {
+                foreach ($details as $lv) {
+                    $lvl = (int) ($lv['lvl'] ?? 0);
+                    $cnt = max(1, (int) ($lv['count'] ?? 1));
+                    $totalScore += ($lvl * $cnt);
+                    $levelTokens[] = "{$lvl}x{$cnt}";
+                }
+                sort($levelTokens);
+            } else {
+                $cnt = (int) ($item->total_count ?? 0);
+                $levelTokens[] = "u{$cnt}";
+            }
+
+            $parts[] = "{$item->category}:{$item->item_code}:" . implode(',', $levelTokens);
+        }
+
+        return [implode('|', $parts), $totalScore];
     }
 
     public function update(Request $request, CocAccount $account)
@@ -265,6 +518,7 @@ class CocAccountController extends Controller
             ->route('accounts.index')
             ->with('success', "Akun {$name} ({$tag}) telah dihapus.");
     }
+
     public function quickStore(Request $request)
     {
         $validated = $request->validate([
@@ -316,151 +570,145 @@ class CocAccountController extends Controller
         return back()->with('success', $message);
     }
 
-public function updateWarMineral(Request $request, CocAccount $account)
-{
-    $rawGe = preg_replace('/\D/', '', (string) $request->input('war_mineral_ge', ''));
-    $rawDe = preg_replace('/\D/', '', (string) $request->input('war_mineral_de', ''));
+    public function updateWarMineral(Request $request, CocAccount $account)
+    {
+        $rawGe = preg_replace('/\D/', '', (string) $request->input('war_mineral_ge', ''));
+        $rawDe = preg_replace('/\D/', '', (string) $request->input('war_mineral_de', ''));
 
-    if ($rawGe === '') {
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
-                'ok'      => false,
-                'message' => 'Nominal mineral Gold/Elixir wajib diisi (contoh: 1000000).',
-            ], 422);
+        if ($rawGe === '') {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'ok'      => false,
+                    'message' => 'Nominal mineral Gold/Elixir wajib diisi (contoh: 1000000).',
+                ], 422);
+            }
+            return back()->with('error', 'Nominal mineral Gold/Elixir wajib diisi.');
         }
-        return back()->with('error', 'Nominal mineral Gold/Elixir wajib diisi.');
-    }
 
-    $geValue = (int) $rawGe;
-    $deValue = $rawDe !== '' ? (int) $rawDe : null;
+        $geValue = (int) $rawGe;
+        $deValue = $rawDe !== '' ? (int) $rawDe : null;
 
-    // Rekam log perubahan Sebelum -> Sesudah + Kesimpulan Otomatis
-    $this->recordMineralChangeLog($account, $geValue, $deValue);
+        // Rekam log perubahan Sebelum -> Sesudah + Kesimpulan Otomatis
+        $this->recordMineralChangeLog($account, $geValue, $deValue);
 
-    $twinCount = 0;
+        $twinCount = 0;
 
-    if ($request->boolean('apply_to_twins') && $account->town_hall_level) {
-        $account->loadMissing('items');
-        $baseSig = $account->items
-            ->sortBy('data_id')
-            ->map(fn ($i) => "{$i->data_id}:{$i->level}:{$i->count}")
-            ->implode('|');
+        if ($request->boolean('apply_to_twins') && $account->town_hall_level) {
+            $account->loadMissing(['items' => fn ($q) => $q->whereIn('category', ['buildings', 'traps', 'heroes'])]);
+            [$baseSig] = $this->buildWeightSignature($account->items);
 
-        if ($baseSig !== '') {
-            $candidates = CocAccount::with('items')
-                ->where('id', '!=', $account->id)
-                ->where('town_hall_level', $account->town_hall_level)
-                ->get();
+            if ($baseSig !== '') {
+                $candidates = CocAccount::with(['items' => fn ($q) => $q->whereIn('category', ['buildings', 'traps', 'heroes'])])
+                    ->where('id', '!=', $account->id)
+                    ->where('town_hall_level', $account->town_hall_level)
+                    ->get();
 
-            foreach ($candidates as $cand) {
-                $candSig = $cand->items
-                    ->sortBy('data_id')
-                    ->map(fn ($i) => "{$i->data_id}:{$i->level}:{$i->count}")
-                    ->implode('|');
+                foreach ($candidates as $cand) {
+                    [$candSig] = $this->buildWeightSignature($cand->items);
 
-                if ($candSig === $baseSig) {
-                    $this->recordMineralChangeLog($cand, $geValue, $deValue, 'Disamakan otomatis dengan akun kembar ' . $account->name);
-                    $twinCount++;
+                    if ($candSig === $baseSig) {
+                        $this->recordMineralChangeLog($cand, $geValue, $deValue, 'Disamakan otomatis dengan akun kembar ' . $account->name);
+                        $twinCount++;
+                    }
                 }
             }
         }
+
+        $formattedGe = number_format($geValue, 0, ',', '.');
+        $formattedDe = $deValue !== null ? number_format($deValue, 0, ',', '.') : null;
+        $message = "Mineral {$account->name} diperbarui menjadi {$formattedGe}"
+            . ($formattedDe ? " (DE: {$formattedDe})" : '')
+            . ($twinCount > 0 ? " + {$twinCount} akun kembar ikut dicatat." : '.');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok'             => true,
+                'message'        => $message,
+                'war_mineral_ge' => $geValue,
+                'war_mineral_de' => $deValue,
+                'formatted_ge'   => $formattedGe,
+                'formatted_de'   => $formattedDe,
+                'twin_count'     => $twinCount,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
-    $formattedGe = number_format($geValue, 0, ',', '.');
-    $formattedDe = $deValue !== null ? number_format($deValue, 0, ',', '.') : null;
-    $message = "Mineral {$account->name} diperbarui menjadi {$formattedGe}"
-        . ($formattedDe ? " (DE: {$formattedDe})" : '')
-        . ($twinCount > 0 ? " + {$twinCount} akun kembar ikut dicatat." : '.');
+    private function recordMineralChangeLog(CocAccount $account, int $newGe, ?int $newDe, ?string $customNote = null): void
+    {
+        $oldGe = $account->war_mineral_ge;
+        $oldDe = $account->war_mineral_de;
+        $diffGe = $oldGe !== null ? ($newGe - $oldGe) : null;
+        $diffDe = ($oldDe !== null && $newDe !== null) ? ($newDe - $oldDe) : null;
+        $upgradeNote = $customNote ?: $account->last_upgrade_summary;
 
-    if ($request->expectsJson() || $request->ajax()) {
-        return response()->json([
-            'ok'             => true,
-            'message'        => $message,
-            'war_mineral_ge' => $geValue,
-            'war_mineral_de' => $deValue,
-            'formatted_ge'   => $formattedGe,
-            'formatted_de'   => $formattedDe,
-            'twin_count'     => $twinCount,
+        $newGeFmt = number_format($newGe, 0, ',', '.');
+
+        if ($oldGe === null) {
+            $conclusion = "Input data awal mineral sebesar {$newGeFmt}"
+                . ($upgradeNote ? " (Catatan JSON: {$upgradeNote})." : '.');
+        } else {
+            $oldGeFmt = number_format($oldGe, 0, ',', '.');
+            if ($diffGe > 0) {
+                $diffFmt = '+' . number_format($diffGe, 0, ',', '.');
+                $conclusion = "Naik {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) karena kenaikan bobot bangunan"
+                    . ($upgradeNote ? ": {$upgradeNote}." : '.');
+            } elseif ($diffGe < 0) {
+                $diffFmt = number_format($diffGe, 0, ',', '.');
+                $conclusion = "Turun {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) setelah penyesuaian data"
+                    . ($upgradeNote ? " ({$upgradeNote})." : '.');
+            } else {
+                $conclusion = "Tetap di angka {$newGeFmt} (tidak ada kenaikan nominal mineral meski ada pembaruan: "
+                    . ($upgradeNote ?: 'update JSON') . ').';
+            }
+        }
+
+        CocMineralLog::create([
+            'coc_account_id'  => $account->id,
+            'town_hall_level' => $account->town_hall_level,
+            'old_mineral_ge'  => $oldGe,
+            'new_mineral_ge'  => $newGe,
+            'diff_ge'         => $diffGe,
+            'old_mineral_de'  => $oldDe,
+            'new_mineral_de'  => $newDe,
+            'diff_de'         => $diffDe,
+            'upgrade_notes'   => $upgradeNote,
+            'conclusion'      => $conclusion,
+        ]);
+
+        $account->update([
+            'war_mineral_ge'       => $newGe,
+            'war_mineral_de'       => $newDe,
+            'needs_mineral_update' => false,
+            'last_upgrade_summary' => null,
+            'mineral_updated_at'   => now(),
         ]);
     }
 
-    return back()->with('success', $message);
-}
+    public function bulkWarRoster(Request $request)
+    {
+        $request->validate([
+            'account_ids'   => ['required', 'array', 'min:1'],
+            'account_ids.*' => ['integer', 'exists:coc_accounts,id'],
+            'is_war_roster' => ['required', 'boolean'],
+        ]);
 
-private function recordMineralChangeLog(CocAccount $account, int $newGe, ?int $newDe, ?string $customNote = null): void
-{
-    $oldGe = $account->war_mineral_ge;
-    $oldDe = $account->war_mineral_de;
-    $diffGe = $oldGe !== null ? ($newGe - $oldGe) : null;
-    $diffDe = ($oldDe !== null && $newDe !== null) ? ($newDe - $oldDe) : null;
-    $upgradeNote = $customNote ?: $account->last_upgrade_summary;
+        $isRoster = $request->boolean('is_war_roster');
+        $payload = ['is_war_roster' => $isRoster];
 
-    $newGeFmt = number_format($newGe, 0, ',', '.');
-
-    if ($oldGe === null) {
-        $conclusion = "Input data awal mineral sebesar {$newGeFmt}"
-            . ($upgradeNote ? " (Catatan JSON: {$upgradeNote})." : '.');
-    } else {
-        $oldGeFmt = number_format($oldGe, 0, ',', '.');
-        if ($diffGe > 0) {
-            $diffFmt = '+' . number_format($diffGe, 0, ',', '.');
-            $conclusion = "Naik {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) karena kenaikan bobot bangunan"
-                . ($upgradeNote ? ": {$upgradeNote}." : '.');
-        } elseif ($diffGe < 0) {
-            $diffFmt = number_format($diffGe, 0, ',', '.');
-            $conclusion = "Turun {$diffFmt} (dari {$oldGeFmt} menjadi {$newGeFmt}) setelah penyesuaian data"
-                . ($upgradeNote ? " ({$upgradeNote})." : '.');
-        } else {
-            $conclusion = "Tetap di angka {$newGeFmt} (tidak ada kenaikan nominal mineral meski ada pembaruan: "
-                . ($upgradeNote ?: 'update JSON') . ').';
+        if (!$isRoster) {
+            $payload['needs_mineral_update'] = false;
         }
+
+        $affected = CocAccount::whereIn('id', $request->input('account_ids'))->update($payload);
+        $label = $isRoster ? 'Ikut War' : 'Cadangan';
+        $message = "{$affected} akun berhasil ditandai sebagai {$label}.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['ok' => true, 'message' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
-
-    CocMineralLog::create([
-        'coc_account_id'  => $account->id,
-        'town_hall_level' => $account->town_hall_level,
-        'old_mineral_ge'  => $oldGe,
-        'new_mineral_ge'  => $newGe,
-        'diff_ge'         => $diffGe,
-        'old_mineral_de'  => $oldDe,
-        'new_mineral_de'  => $newDe,
-        'diff_de'         => $diffDe,
-        'upgrade_notes'   => $upgradeNote,
-        'conclusion'      => $conclusion,
-    ]);
-
-    $account->update([
-        'war_mineral_ge'       => $newGe,
-        'war_mineral_de'       => $newDe,
-        'needs_mineral_update' => false,
-        'last_upgrade_summary' => null,
-        'mineral_updated_at'   => now(),
-    ]);
-}
-
-public function bulkWarRoster(Request $request)
-{
-    $request->validate([
-        'account_ids'   => ['required', 'array', 'min:1'],
-        'account_ids.*' => ['integer', 'exists:coc_accounts,id'],
-        'is_war_roster' => ['required', 'boolean'],
-    ]);
-
-    $isRoster = $request->boolean('is_war_roster');
-    $payload = ['is_war_roster' => $isRoster];
-
-    if (!$isRoster) {
-        $payload['needs_mineral_update'] = false;
-    }
-
-    $affected = CocAccount::whereIn('id', $request->input('account_ids'))->update($payload);
-    $label = $isRoster ? 'Ikut War' : 'Cadangan';
-    $message = "{$affected} akun berhasil ditandai sebagai {$label}.";
-
-    if ($request->expectsJson() || $request->ajax()) {
-        return response()->json(['ok' => true, 'message' => $message]);
-    }
-
-    return back()->with('success', $message);
-}
 }
