@@ -46,11 +46,6 @@ class DashboardController extends Controller
             ->orderByDesc('town_hall_level')
             ->get();
 
-        $recentSyncedAccounts = CocAccount::whereNotNull('last_synced_at')
-            ->orderByDesc('last_synced_at')
-            ->take(5)
-            ->get();
-
         // 3. Progres Siklus Rotasi War Aktif
         $activeCycleNumber = (int) (CocWarRotation::max('cycle_number') ?? 0);
         $activeCycleRows = $activeCycleNumber > 0
@@ -112,11 +107,12 @@ class DashboardController extends Controller
             ? "Jadwal War Berikutnya (Siklus #{$activeCycleNumber}):\n" . implode("\n", $copyAllLines)
             : '';
 
-        // 4. Ringkasan Status Level Pertahanan per Town Hall
+        // 4. Ringkasan Kesiapan Pertahanan TH Aktif (untuk Kartu Statistik ke-4)
         $selectedGapTh = $request->filled('gap_th') ? (int) $request->input('gap_th') : null;
         $gapMatrix = $gapAnalyzer->buildTownHallMatrix($selectedGapTh);
 
         return view('dashboard', [
+            'allClans' => $allClans,
             'mainClans' => $mainClans,
             'fodderCount' => $fodderCount,
             'totalClans' => $allClans->count(),
@@ -126,7 +122,6 @@ class DashboardController extends Controller
             'accountsWithJson' => $accountsWithJson,
             'missingJsonAccounts' => $missingJsonAccounts,
             'thBreakdown' => $thBreakdown,
-            'recentSyncedAccounts' => $recentSyncedAccounts,
             'activeCycleNumber' => $activeCycleNumber,
             'cycleTotalSlots' => $cycleTotalSlots,
             'cycleDoneSlots' => $cycleDoneSlots,
