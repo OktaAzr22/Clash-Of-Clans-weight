@@ -171,11 +171,11 @@
     <!-- Brand Logo -->
     <div class="sidebar-brand-wrap h-16 px-4 flex items-center justify-between border-b border-slate-800/90 shrink-0">
         <a href="{{ $urlHome }}" class="flex items-center gap-3 min-w-0 group">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 text-slate-950 font-black text-base flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform shrink-0">
-                SC
-            </div>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-indigo-950 text-amber-400 font-black text-base flex items-center justify-center shadow-lg shadow-black/40 ring-1 ring-amber-400/40 group-hover:scale-105 transition-transform shrink-0">
+    GM
+</div>
             <div class="sidebar-label overflow-hidden">
-                <div class="text-sm font-bold text-white tracking-tight truncate">Supercell Manager</div>
+                <div class="text-sm font-bold text-white tracking-tight truncate">Game Mater</div>
                 <div class="text-[11px] text-slate-400 truncate">CoC Data & Base Sync</div>
             </div>
         </a>

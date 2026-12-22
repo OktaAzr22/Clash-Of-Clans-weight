@@ -1,10 +1,11 @@
-<header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
+<header id="appMainHeader"
+        class="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-4 sm:px-6 flex items-center justify-between gap-4 transition-all duration-300 ease-out">
     <div class="flex items-center gap-3 min-w-0">
         <button type="button"
                 onclick="SidebarUI.handleToggle()"
                 title="Buka / Tutup Sidebar"
                 aria-label="Buka atau tutup sidebar"
-                class="p-2 rounded-xl text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200/80 transition shrink-0">
+                class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 transition shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/>
             </svg>
@@ -22,8 +23,44 @@
             </svg>
             <span>Sync Data</span>
         </button>
-        
 
         <x-notification-bell />
     </div>
 </header>
+
+<script>
+(function () {
+    const header = document.getElementById('appMainHeader');
+    if (!header) return;
+
+    const topClasses = ['bg-white', 'dark:bg-slate-900/95', 'border-slate-200/90', 'dark:border-slate-800/90'];
+    const scrolledClasses = ['bg-white/80', 'dark:bg-slate-900/80', 'border-slate-200/60', 'dark:border-slate-800/60', 'shadow-sm'];
+
+    let isScrolled = null;
+    let ticking = false;
+
+    function updateHeaderGlass() {
+        const nextState = window.scrollY > 12;
+        if (nextState !== isScrolled) {
+            isScrolled = nextState;
+            if (isScrolled) {
+                header.classList.remove(...topClasses);
+                header.classList.add(...scrolledClasses);
+            } else {
+                header.classList.remove(...scrolledClasses);
+                header.classList.add(...topClasses);
+            }
+        }
+        ticking = false;
+    }
+
+    updateHeaderGlass();
+
+    window.addEventListener('scroll', function () {
+        if (!ticking) {
+            window.requestAnimationFrame(updateHeaderGlass);
+            ticking = true;
+        }
+    }, { passive: true });
+})();
+</script>
