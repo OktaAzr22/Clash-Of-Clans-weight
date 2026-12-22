@@ -25,12 +25,10 @@ class CocAccount extends Model
         'war_mineral_de',
         'needs_mineral_update',
         'mineral_updated_at',
-        'is_war_roster'        => 'boolean',
-        'war_mineral_ge'       => 'integer',
-        'war_mineral_de'       => 'integer',
-        'needs_mineral_update' => 'boolean',
-        'mineral_updated_at'   => 'datetime',
         'last_upgrade_summary',
+        'account_tier',
+        'is_pursuing_roster',
+        'tier_evaluated_at',
     ];
 
     protected $casts = [
@@ -38,6 +36,13 @@ class CocAccount extends Model
         'builder_hall_level' => 'integer',
         'source_timestamp' => 'integer',
         'last_synced_at' => 'datetime',
+        'is_war_roster' => 'boolean',
+        'war_mineral_ge' => 'integer',
+        'war_mineral_de' => 'integer',
+        'needs_mineral_update' => 'boolean',
+        'mineral_updated_at' => 'datetime',
+        'is_pursuing_roster' => 'boolean',
+        'tier_evaluated_at' => 'datetime',
     ];
 
     public function items(): HasMany
@@ -66,8 +71,9 @@ class CocAccount extends Model
         }
         return number_format((int) $this->war_mineral_ge, 0, ',', '.');
     }
+
     public function mineralLogs()
-{
-    return $this->hasMany(CocMineralLog::class, 'coc_account_id')->latest();
-}
+    {
+        return $this->hasMany(CocMineralLog::class, 'coc_account_id')->latest();
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CocAccount;
 use App\Models\CocAccountItem;
 use App\Models\CocItemDefinition;
+use App\Services\AccountTierEvaluatorService;
 use App\Services\SupercellJsonSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -190,6 +191,8 @@ class ManualBuildingController extends Controller
                 ->update($accountUpdate);
         });
 
+        app(AccountTierEvaluatorService::class)->evaluateAccount($account->id);
+
         $redirectParams = $this->buildRedirectParams($request, $account->id, true);
 
         return redirect()
@@ -280,6 +283,8 @@ class ManualBuildingController extends Controller
             return $id;
         });
 
+        app(AccountTierEvaluatorService::class)->evaluateAccount($account->id);
+
         // Sengaja tidak menyertakan building_q agar bangunan yang baru ditambahkan langsung terlihat
         return redirect()
             ->route('manual-buildings.index', $redirectParams)
@@ -306,6 +311,8 @@ class ManualBuildingController extends Controller
                     'updated_at' => now(),
                 ]);
         });
+
+        app(AccountTierEvaluatorService::class)->evaluateAccount($account->id);
 
         $redirectParams = $this->buildRedirectParams($request, $account->id, true);
 

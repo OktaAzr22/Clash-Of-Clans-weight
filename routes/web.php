@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountMaxController;
+use App\Http\Controllers\AccountTierController;
 use App\Http\Controllers\BulkBuildingController;
 use App\Http\Controllers\CocAccountController;
 use App\Http\Controllers\CocClanController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\MineralEstimationController;
 use App\Http\Controllers\SystemManageController;
 use App\Http\Controllers\ThMaxStandardController;
 use App\Http\Controllers\UpgradePriorityController;
+use App\Http\Controllers\BuildingSearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -129,4 +131,17 @@ Route::prefix('manual-buildings')->name('manual-buildings.')->group(function () 
     Route::put('/{account}/items/{item}', [ManualBuildingController::class, 'updateItem'])->name('items.update');
     Route::delete('/{account}/items/{item}', [ManualBuildingController::class, 'destroyItem'])->name('items.destroy');
 });
+
+Route::prefix('account-tiers')->name('account-tiers.')->group(function () {
+    Route::get('/', [AccountTierController::class, 'index'])->name('index');
+    Route::post('/requirements', [AccountTierController::class, 'storeRequirement'])->name('requirements.store');
+    Route::put('/requirements/{requirement}', [AccountTierController::class, 'updateRequirement'])->name('requirements.update');
+    Route::delete('/requirements/{requirement}', [AccountTierController::class, 'destroyRequirement'])->name('requirements.destroy');
+    Route::post('/requirements/copy-max', [AccountTierController::class, 'copyFromMaxStandard'])->name('requirements.copy-max');
+    Route::post('/accounts/{account}/toggle-pursuing', [AccountTierController::class, 'togglePursuing'])->name('toggle-pursuing');
+    Route::post('/accounts/{account}/push-priorities', [AccountTierController::class, 'pushPriorities'])->name('push-priorities');
+    Route::post('/push-all-pursuing', [AccountTierController::class, 'pushAllPursuingPriorities'])->name('push-all-pursuing');
+    Route::post('/recalculate', [AccountTierController::class, 'recalculateAll'])->name('recalculate');
+});
+
 

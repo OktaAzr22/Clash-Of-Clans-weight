@@ -168,6 +168,8 @@ class SupercellJsonSyncService
                 ]);
             });
 
+            app(AccountTierEvaluatorService::class)->evaluateAccount($existingAccount);
+
             $summary['updated']++;
             $results[] = [
                 'tag' => $tag,

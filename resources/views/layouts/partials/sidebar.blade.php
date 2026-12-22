@@ -271,7 +271,10 @@
    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition {{ request()->routeIs('manual-buildings.*') ? 'bg-blue-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
     <span>Edit Bangunan Manual</span>
 </a>
-
+<a href="{{ route('account-tiers.index') }}"
+   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition {{ request()->routeIs('account-tiers.*') ? 'bg-blue-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+    <span>Syarat Roster & Tier</span>
+</a>
 
     <!-- Footer Sidebar -->
     <div class="p-3 border-t border-slate-800/90 space-y-2 shrink-0">
