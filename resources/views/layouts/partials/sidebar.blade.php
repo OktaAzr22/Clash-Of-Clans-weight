@@ -5,6 +5,10 @@
         return Route::has($routeName) ? route($routeName, $params) : url($fallback);
     };
 
+    $isClanActive = request()->routeIs('clans.*')
+        ? true
+        : (request()->routeIs('accounts.*') && request()->boolean('group_by_clan'));
+
     $sidebarSections = [
         [
             'title' => 'Menu Utama',
@@ -37,7 +41,7 @@
                     'key'      => 'clans',
                     'label'    => 'Clan',
                     'url'      => '#',
-                    'active'   => request()->routeIs('clans.*') || (request()->routeIs('accounts.*') && request()->boolean('group_by_clan')),
+                    'active'   => $isClanActive,
                     'icon'     => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
                     'children' => [
                         [
@@ -45,7 +49,7 @@
                             'url'    => Route::has('clans.search')
                                 ? route('clans.search')
                                 : $resolveRouteUrl('clans.index', [], '/clans'),
-                            'active' => request()->routeIs('clans.search*') || request()->routeIs('clans.index') || request()->routeIs('clans.show'),
+                            'active' => request()->routeIs('clans.search*', 'clans.index', 'clans.show'),
                         ],
                         [
                             'label'  => 'Rotate War',
@@ -65,24 +69,8 @@
             ],
         ],
         [
-            'title' => 'Data & Konfigurasi',
+            'title' => 'Data & Analisis',
             'items' => [
-                [
-                    'key'      => 'classifications',
-                    'label'    => 'Klasifikasi Bangunan',
-                    'url'      => $resolveRouteUrl('classifications.index', [], '/classifications'),
-                    'active'   => request()->routeIs('classifications.*'),
-                    'icon'     => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
-                    'children' => [],
-                ],
-                [
-                    'key'      => 'th-standards',
-                    'label'    => 'Standar Max TH',
-                    'url'      => $resolveRouteUrl('th-standards.index', [], '/th-standards'),
-                    'active'   => request()->routeIs('th-standards.*'),
-                    'icon'     => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
-                    'children' => [],
-                ],
                 [
                     'key'      => 'mineral-comparison',
                     'label'    => 'Perbandingan Mineral',
@@ -116,13 +104,50 @@
                     'key'      => 'settings',
                     'label'    => 'Pengaturan',
                     'url'      => '#',
-                    'active'   => request()->routeIs('profile.*') || request()->routeIs('help.*') || request()->routeIs('bantuan*') || request()->routeIs('manage.*'),
+                    'active'   => request()->routeIs(
+                        'profile.*',
+                        'help.*',
+                        'bantuan*',
+                        'manage.*',
+                        'system.*',
+                        'manual-buildings.*',
+                        'account-tiers.*',
+                        'th-standards.*',
+                        'classifications.*'
+                    ),
                     'icon'     => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
                     'children' => [
                         [
                             'label'  => 'Manage Sistem',
                             'url'    => $resolveRouteUrl('system.manage', [], '/system/manage'),
                             'active' => request()->routeIs('system.*'),
+                        ],
+                        [
+                            'label'  => 'Edit Bangunan Manual',
+                            'url'    => $resolveRouteUrl('manual-buildings.index', [], '/manual-buildings'),
+                            'active' => request()->routeIs('manual-buildings.*'),
+                        ],
+                        [
+                            'label'  => 'Syarat Roster & Tier',
+                            'url'    => $resolveRouteUrl('account-tiers.index', [], '/account-tiers'),
+                            'active' => request()->routeIs('account-tiers.*'),
+                        ],
+                        [
+                            'key'      => 'settings-konfigurasi',
+                            'label'    => 'Konfigurasi',
+                            'active'   => request()->routeIs('th-standards.*', 'classifications.*'),
+                            'children' => [
+                                [
+                                    'label'  => 'Standar Max TH',
+                                    'url'    => $resolveRouteUrl('th-standards.index', [], '/th-standards'),
+                                    'active' => request()->routeIs('th-standards.*'),
+                                ],
+                                [
+                                    'label'  => 'Klasifikasi Bangunan',
+                                    'url'    => $resolveRouteUrl('classifications.index', [], '/classifications'),
+                                    'active' => request()->routeIs('classifications.*'),
+                                ],
+                            ],
                         ],
                     ],
                 ],
@@ -166,7 +191,7 @@
     </div>
 
     <!-- Navigasi Menu & Submenu -->
-    <nav class="flex-1 px-3 py-4 space-y-4 overflow-y-auto sidebar-scroll">
+    <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-4 overflow-y-auto sidebar-scroll">
         @foreach ($sidebarSections as $section)
             <div class="space-y-1">
                 <div class="sidebar-section-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -238,14 +263,48 @@
                             </button>
 
                             <div data-submenu-panel="{{ $menu['key'] }}"
-                                 class="sidebar-submenu overflow-hidden transition-all duration-300 ease-in-out {{ $menu['active'] ? 'max-h-48 opacity-100 mt-1' : 'max-h-0 opacity-0' }}">
+                                 class="sidebar-submenu overflow-hidden transition-all duration-300 ease-in-out {{ $menu['active'] ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0' }}">
                                 <div class="ml-4 pl-3 border-l border-slate-700/80 space-y-1 py-1">
                                     @foreach ($menu['children'] as $child)
-                                        <a href="{{ $child['url'] }}"
-                                           class="group/sub flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 {{ $child['active'] ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white' }}">
-                                            <span class="w-1.5 h-1.5 rounded-full transition-transform group-hover/sub:scale-125 {{ $child['active'] ? 'bg-amber-300' : 'bg-slate-500 group-hover/sub:bg-indigo-400' }}"></span>
-                                            <span class="truncate">{{ $child['label'] }}</span>
-                                        </a>
+                                        @php $hasGrandChildren = !empty($child['children']); @endphp
+
+                                        @if (!$hasGrandChildren)
+                                            <a href="{{ $child['url'] }}"
+                                               class="group/sub flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 {{ $child['active'] ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white' }}">
+                                                <span class="w-1.5 h-1.5 rounded-full transition-transform group-hover/sub:scale-125 {{ $child['active'] ? 'bg-amber-300' : 'bg-slate-500 group-hover/sub:bg-indigo-400' }}"></span>
+                                                <span class="truncate">{{ $child['label'] }}</span>
+                                            </a>
+                                        @else
+                                            <div data-nested-group="{{ $child['key'] }}">
+                                                <button type="button"
+                                                        onclick="SidebarNestedUI.toggle('{{ $child['key'] }}', event)"
+                                                        aria-expanded="{{ $child['active'] ? 'true' : 'false' }}"
+                                                        class="group/sub w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 {{ $child['active'] ? 'bg-slate-800/90 text-white font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white' }}">
+                                                    <span class="flex items-center gap-2.5 min-w-0">
+                                                        <span class="w-1.5 h-1.5 rounded-full shrink-0 transition-transform group-hover/sub:scale-125 {{ $child['active'] ? 'bg-amber-300' : 'bg-slate-500 group-hover/sub:bg-indigo-400' }}"></span>
+                                                        <span class="truncate">{{ $child['label'] }}</span>
+                                                    </span>
+                                                    <svg data-nested-chevron="{{ $child['key'] }}"
+                                                         class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 {{ $child['active'] ? 'rotate-180 text-white' : '' }}"
+                                                         fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                    </svg>
+                                                </button>
+
+                                                <div data-nested-panel="{{ $child['key'] }}"
+                                                     class="overflow-hidden transition-all duration-300 ease-in-out {{ $child['active'] ? 'max-h-48 opacity-100 mt-1' : 'max-h-0 opacity-0' }}">
+                                                    <div class="ml-3 pl-2.5 border-l border-slate-700/70 space-y-1 py-0.5">
+                                                        @foreach ($child['children'] as $grandChild)
+                                                            <a href="{{ $grandChild['url'] }}"
+                                                               class="group/gsub flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-150 {{ $grandChild['active'] ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white' }}">
+                                                                <span class="w-1 h-1 rounded-full transition-transform group-hover/gsub:scale-125 {{ $grandChild['active'] ? 'bg-amber-300' : 'bg-slate-500 group-hover/gsub:bg-indigo-400' }}"></span>
+                                                                <span class="truncate">{{ $grandChild['label'] }}</span>
+                                                            </a>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>
@@ -255,10 +314,24 @@
                                     Menu {{ $menu['label'] }}
                                 </div>
                                 @foreach ($menu['children'] as $child)
-                                    <a href="{{ $child['url'] }}"
-                                       class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium mt-0.5 first:mt-0 {{ $child['active'] ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                        <span>{{ $child['label'] }}</span>
-                                    </a>
+                                    @if (empty($child['children']))
+                                        <a href="{{ $child['url'] }}"
+                                           class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium mt-0.5 first:mt-0 {{ $child['active'] ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                            <span>{{ $child['label'] }}</span>
+                                        </a>
+                                    @else
+                                        <div class="mt-1.5 pt-1.5 border-t border-slate-800">
+                                            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                                {{ $child['label'] }}
+                                            </div>
+                                            @foreach ($child['children'] as $grandChild)
+                                                <a href="{{ $grandChild['url'] }}"
+                                                   class="flex items-center gap-2 pl-4 pr-2.5 py-1.5 rounded-lg text-xs font-medium mt-0.5 {{ $grandChild['active'] ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                                    <span>{{ $grandChild['label'] }}</span>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 @endforeach
                             </div>
                         </div>
@@ -267,14 +340,6 @@
             </div>
         @endforeach
     </nav>
-    <a href="{{ route('manual-buildings.index') }}"
-   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition {{ request()->routeIs('manual-buildings.*') ? 'bg-blue-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-    <span>Edit Bangunan Manual</span>
-</a>
-<a href="{{ route('account-tiers.index') }}"
-   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition {{ request()->routeIs('account-tiers.*') ? 'bg-blue-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-    <span>Syarat Roster & Tier</span>
-</a>
 
     <!-- Footer Sidebar -->
     <div class="p-3 border-t border-slate-800/90 space-y-2 shrink-0">
@@ -295,3 +360,76 @@
         </button>
     </div>
 </aside>
+
+<script>
+(function () {
+    const STORAGE_KEY = 'coc_sidebar_scroll_top';
+    const nav = document.getElementById('sidebarNav');
+    if (!nav) return;
+
+    // 1. Pulihkan posisi scroll seketika sebelum frame dirender agar tidak lompat ke atas
+    const savedScroll = sessionStorage.getItem(STORAGE_KEY);
+    if (savedScroll !== null) {
+        nav.scrollTop = parseInt(savedScroll, 10) || 0;
+    }
+
+    // Simpan posisi scroll setiap kali sidebar digeser
+    nav.addEventListener('scroll', function () {
+        sessionStorage.setItem(STORAGE_KEY, String(nav.scrollTop));
+    }, { passive: true });
+
+    // Simpan posisi scroll sebelum berpindah halaman lewat link menu
+    nav.querySelectorAll('a[href]').forEach(function (link) {
+        link.addEventListener('click', function () {
+            sessionStorage.setItem(STORAGE_KEY, String(nav.scrollTop));
+        });
+    });
+
+    // Pastikan menu aktif tetap terlihat setelah halaman selesai dimuat
+    window.addEventListener('DOMContentLoaded', function () {
+        if (savedScroll !== null) {
+            nav.scrollTop = parseInt(savedScroll, 10) || 0;
+        }
+        const activeLink = nav.querySelector('a.bg-indigo-600');
+        if (activeLink) {
+            activeLink.scrollIntoView({ block: 'nearest' });
+            sessionStorage.setItem(STORAGE_KEY, String(nav.scrollTop));
+        }
+    });
+
+    // 2. Toggle submenu bersarang (Konfigurasi) tanpa menutup induk Pengaturan
+    window.SidebarNestedUI = {
+        toggle: function (key, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            const panel = nav.querySelector('[data-nested-panel="' + key + '"]');
+            const chevron = nav.querySelector('[data-nested-chevron="' + key + '"]');
+            const btn = event ? event.currentTarget : null;
+            if (!panel) return;
+
+            const isOpen = panel.classList.contains('max-h-48');
+
+            if (isOpen) {
+                panel.classList.remove('max-h-48', 'opacity-100', 'mt-1');
+                panel.classList.add('max-h-0', 'opacity-0');
+                if (chevron) chevron.classList.remove('rotate-180', 'text-white');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            } else {
+                panel.classList.remove('max-h-0', 'opacity-0');
+                panel.classList.add('max-h-48', 'opacity-100', 'mt-1');
+                if (chevron) chevron.classList.add('rotate-180', 'text-white');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+
+                // Geser sedikit ke bawah hanya jika isi Konfigurasi terpotong di bawah layar
+                setTimeout(function () {
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    sessionStorage.setItem(STORAGE_KEY, String(nav.scrollTop));
+                }, 220);
+            }
+        }
+    };
+})();
+</script>
