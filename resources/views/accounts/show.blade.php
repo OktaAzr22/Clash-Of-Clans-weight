@@ -37,7 +37,6 @@
 
 @section('content')
 
-
 <!-- Card Profil Akun -->
 <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm mb-6 coc-enter coc-delay-1">
     <div class="flex items-start justify-between gap-4">
@@ -256,8 +255,21 @@
                     </div>
                 </div>
 
-                <div class="text-center font-mono text-[11px] font-semibold text-slate-600">
-                    {{ number_format($account->max_progress_current) }} / {{ number_format($account->max_progress_target) }} <span class="font-sans text-slate-400 font-normal">level</span>
+                <div>
+                    <div class="text-center font-mono text-[11px] font-semibold text-slate-600">
+                        {{ number_format($account->max_progress_current) }} / {{ number_format($account->max_progress_target) }} <span class="font-sans text-slate-400 font-normal">level</span>
+                    </div>
+
+                    @if ($account->has_th_standards ?? false)
+                        <button type="button"
+                                onclick="openDetailModal({{ $account->id }})"
+                                class="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1.5 shadow-xs transition cursor-pointer">
+                            <span>Detail & Prioritas</span>
+                            @if (($account->priority_count ?? 0) > 0)
+                                <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">{{ $account->priority_count }}</span>
+                            @endif
+                        </button>
+                    @endif
                 </div>
             @else
                 <div class="my-2 flex items-center justify-center">
@@ -273,8 +285,21 @@
                     </div>
                 </div>
 
-                <div class="text-center text-[11px] font-medium text-slate-400">
-                    Belum tersedia
+                <div>
+                    <div class="text-center text-[11px] font-medium text-slate-400">
+                        Belum tersedia
+                    </div>
+
+                    @if ($account->has_th_standards ?? false)
+                        <button type="button"
+                                onclick="openDetailModal({{ $account->id }})"
+                                class="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold px-3 py-1.5 shadow-xs transition cursor-pointer">
+                            <span>Detail & Prioritas</span>
+                            @if (($account->priority_count ?? 0) > 0)
+                                <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">{{ $account->priority_count }}</span>
+                            @endif
+                        </button>
+                    @endif
                 </div>
             @endif
         </div>
@@ -735,4 +760,6 @@
     });
 </script>
 @endpush
+
+@include('accounts.partials.max-progress-modal', ['modalData' => $modalData ?? []])
 @endsection

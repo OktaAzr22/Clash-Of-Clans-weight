@@ -1,5 +1,4 @@
-
-            @extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -20,9 +19,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('max-progress.index', $selectedTh ? ['th' => $selectedTh] : []) }}"
+            <a href="{{ route('accounts.index', $selectedTh ? ['th' => $selectedTh] : []) }}"
                class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
-                ← Kembali ke Progres Max
+                ← Kembali ke Daftar Akun
             </a>
 
             <a href="{{ route('upgrade-priorities.pdf', request()->query()) }}"
@@ -33,46 +32,47 @@
                 </svg>
                 Export PDF
             </a>
+
             @php
-    $visiblePriorityIds = collect($rows)->pluck('id')->filter()->values()->all();
-    $isFiltered = !empty($selectedTh)
-        || !empty($selectedAccountId)
-        || (!empty($selectedStatus) && $selectedStatus !== 'all')
-        || trim((string) request('search')) !== '';
-@endphp
+                $visiblePriorityIds = collect($rows)->pluck('id')->filter()->values()->all();
+                $isFiltered = !empty($selectedTh)
+                    || !empty($selectedAccountId)
+                    || (!empty($selectedStatus) && $selectedStatus !== 'all')
+                    || trim((string) request('search')) !== '';
+            @endphp
 
-@if (count($visiblePriorityIds) > 0)
-    <div class="flex flex-wrap items-center gap-2">
-        @if ($isFiltered)
-            <form method="POST"
-                  action="{{ route('upgrade-priorities.destroy-all') }}"
-                  onsubmit="return confirm('Hapus semua ({{ count($visiblePriorityIds) }}) catatan prioritas yang sedang tampil sesuai filter?');"
-                  class="inline">
-                @csrf
-                @method('DELETE')
-                <input type="hidden" name="mode" value="filtered">
-                <input type="hidden" name="ids_csv" value="{{ implode(',', $visiblePriorityIds) }}">
-                <button type="submit"
-                        class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
-                    Hapus yang Tampil ({{ count($visiblePriorityIds) }})
-                </button>
-            </form>
-        @endif
+            @if (count($visiblePriorityIds) > 0)
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($isFiltered)
+                        <form method="POST"
+                              action="{{ route('upgrade-priorities.destroy-all') }}"
+                              onsubmit="return confirm('Hapus semua ({{ count($visiblePriorityIds) }}) catatan prioritas yang sedang tampil sesuai filter?');"
+                              class="inline">
+                            @csrf
+                            @method('DELETE')
+                            <input type="hidden" name="mode" value="filtered">
+                            <input type="hidden" name="ids_csv" value="{{ implode(',', $visiblePriorityIds) }}">
+                            <button type="submit"
+                                    class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                                Hapus yang Tampil ({{ count($visiblePriorityIds) }})
+                            </button>
+                        </form>
+                    @endif
 
-        <form method="POST"
-              action="{{ route('upgrade-priorities.destroy-all') }}"
-              onsubmit="return confirm('PERINGATAN: Hapus SEMUA catatan prioritas dari seluruh akun? Tindakan ini tidak bisa dibatalkan.');"
-              class="inline">
-            @csrf
-            @method('DELETE')
-            <input type="hidden" name="mode" value="all">
-            <button type="submit"
-                    class="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition">
-                Hapus Semua Data
-            </button>
-        </form>
-    </div>
-@endif
+                    <form method="POST"
+                          action="{{ route('upgrade-priorities.destroy-all') }}"
+                          onsubmit="return confirm('PERINGATAN: Hapus SEMUA catatan prioritas dari seluruh akun? Tindakan ini tidak bisa dibatalkan.');"
+                          class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <input type="hidden" name="mode" value="all">
+                        <button type="submit"
+                                class="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                            Hapus Semua Data
+                        </button>
+                    </form>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -251,7 +251,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">
-                                Belum ada catatan prioritas upgrade. Pilih dari menu <strong>Detail</strong> di halaman Progres Max.
+                                Belum ada catatan prioritas upgrade. Pilih melalui tombol <strong>Detail & Prioritas</strong> di halaman <a href="{{ route('accounts.index') }}" class="font-semibold text-indigo-600 hover:underline">Daftar Akun</a>.
                             </td>
                         </tr>
                     @endforelse

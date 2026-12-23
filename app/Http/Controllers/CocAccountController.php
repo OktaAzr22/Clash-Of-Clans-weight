@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CocAccount;
 use App\Models\CocAccountItem;
+use App\Models\CocAccountPriority;
 use App\Models\CocItemDefinition;
 use App\Models\CocMineralLog;
 use App\Models\CocSubCategory;
@@ -33,6 +34,30 @@ class CocAccountController extends Controller
         'obstacles2' => 'Rintangan Builder Base',
         'skins2' => 'Skins Builder Base',
         'sceneries2' => 'Sceneries Builder Base',
+    ];
+
+    /**
+     * Daftar item_code khusus bangunan pertahanan (fallback jika sub_category belum diisi)
+     */
+    private const DEFENSE_ITEM_CODES = [
+        '1000008', // Cannon
+        '1000009', // Archer Tower
+        '1000011', // Wizard Tower
+        '1000012', // Air Defense
+        '1000013', // Mortar
+        '1000019', // Hidden Tesla
+        '1000021', // X-Bow
+        '1000027', // Inferno Tower
+        '1000028', // Air Sweeper
+        '1000031', // Eagle Artillery
+        '1000032', // Bomb Tower
+        '1000067', // Scattershot
+        '1000072', // Spell Tower
+        '1000077', // Monolith
+        '1000084', // Multi-Archer Tower
+        '1000085', // Ricochet Cannon
+        '1000089', // Firespitter
+        '1000097', // Multi-Gear Tower
     ];
 
     public function index(Request $request)
@@ -65,8 +90,8 @@ class CocAccountController extends Controller
 
         $accounts = $query->orderByDesc('updated_at')->paginate(15)->withQueryString();
 
-        // Hitung Progres Max Akun tanpa Wall (mengikuti standar CocThMaxStandard)
-        $this->attachMaxProgressWithoutWall($accounts->getCollection());
+        // Hitung Progres Max Akun & siapkan data modal Detail & Prioritas
+        $modalData = $this->attachMaxProgressAndModalData($accounts->getCollection());
 
         $availableTh = CocAccount::whereNotNull('town_hall_level')
             ->distinct()
@@ -78,6 +103,7 @@ class CocAccountController extends Controller
 
         return view('accounts.index', compact(
             'accounts',
+            'modalData',
             'search',
             'thFilter',
             'availableTh',
@@ -88,19 +114,21 @@ class CocAccountController extends Controller
     }
 
     /**
-     * Menghitung persentase progres maksimal bangunan Home Village (tidak termasuk Wall)
-     * menggunakan CocThMaxStandard agar identik dengan halaman /max-progress.
+     * Menghitung persentase progres maksimal bangunan Home Village dan membangun
+     * payload modal Detail Bangunan & Pilih Prioritas Upgrade untuk setiap akun.
      */
-    private function attachMaxProgressWithoutWall(Collection $accounts): void
+    private function attachMaxProgressAndModalData(Collection $accounts): array
     {
         foreach ($accounts as $account) {
             $account->max_progress_no_wall = null;
             $account->max_progress_current = 0;
             $account->max_progress_target  = 0;
+            $account->has_th_standards     = false;
+            $account->priority_count       = 0;
         }
 
         if ($accounts->isEmpty()) {
-            return;
+            return [];
         }
 
         $relevantThs = $accounts->pluck('town_hall_level')
@@ -110,12 +138,12 @@ class CocAccountController extends Controller
             ->values();
 
         if ($relevantThs->isEmpty()) {
-            return;
+            return [];
         }
 
         $buildingCodes = CocItemDefinition::where('category', 'buildings')->pluck('item_code');
 
-        $standardsByTh = CocThMaxStandard::with('definition')
+        $standardsByTh = CocThMaxStandard::with('definition.subCategory')
             ->whereIn('town_hall_level', $relevantThs)
             ->whereIn('item_code', $buildingCodes)
             ->get()
@@ -127,46 +155,213 @@ class CocAccountController extends Controller
             ->groupBy('coc_account_id')
             ->map(fn (Collection $items) => $items->keyBy('item_code'));
 
+        $prioritiesByAccount = CocAccountPriority::whereIn('coc_account_id', $accounts->pluck('id'))
+            ->get()
+            ->groupBy('coc_account_id')
+            ->map(fn (Collection $items) => $items->pluck('target_level', 'item_code'));
+
+        $modalData = [];
+
         foreach ($accounts as $account) {
             $th = (int) ($account->town_hall_level ?? 0);
             if ($th <= 0) {
                 continue;
             }
 
-            $standards  = $standardsByTh->get($th, collect());
-            $ownedItems = $itemsByAccount->get($account->id, collect());
+            $standards         = $standardsByTh->get($th, collect());
+            $ownedItems        = $itemsByAccount->get($account->id, collect());
+            $accountPriorities = $prioritiesByAccount->get($account->id, collect());
 
-            if ($standards->isEmpty() || $ownedItems->isEmpty()) {
+            $account->priority_count = $accountPriorities->count();
+
+            if ($standards->isEmpty()) {
                 continue;
             }
 
-            $nonWallEarned = 0;
-            $nonWallTarget = 0;
+            $eval = $this->evaluateAccountStandards($standards, $ownedItems);
+            $account->has_th_standards = true;
 
-            foreach ($standards as $std) {
-                $owned    = $ownedItems->get($std->item_code);
-                $itemName = $std->definition?->item_name ?? $owned?->item_name ?? (string) $std->item_code;
+            if ($ownedItems->isNotEmpty() && $eval['non_wall_target'] > 0) {
+                $account->max_progress_no_wall = $eval['progress_without_wall'];
+                $account->max_progress_current = $eval['non_wall_earned'];
+                $account->max_progress_target  = $eval['non_wall_target'];
+            }
 
-                // Kecualikan Wall (item_code 1000010)
-                if ((string) $std->item_code === '1000010' || strtolower($itemName) === 'wall') {
-                    continue;
-                }
+            $modalData[$account->id] = [
+                'id'                    => $account->id,
+                'name'                  => $account->name ?? $account->tag,
+                'tag'                   => $account->tag,
+                'town_hall_level'       => $th,
+                'th_image'              => $this->resolveThImageUrl($th),
+                'is_fully_max'          => $eval['is_fully_max'],
+                'total_missing_levels'  => $eval['total_missing_levels'],
+                'progress_without_wall' => $eval['progress_without_wall'],
+                'progress_wall_only'    => $eval['progress_wall_only'],
+                'progress_overall'      => $eval['progress_overall'],
+                'items'                 => $eval['items'],
+                'priorities'            => $accountPriorities->all(),
+                'sync_url'              => route('upgrade-priorities.sync-account', $account->id),
+            ];
+        }
 
-                $maxCount     = (int) $std->max_count;
-                $maxLevel     = (int) $std->max_level;
-                $targetPoints = $maxCount * $maxLevel;
-                $earnedPoints = min($targetPoints, $this->calculateEarnedPoints($owned, $maxLevel));
+        return $modalData;
+    }
 
+    private function evaluateAccountStandards(Collection $standards, Collection $ownedItems): array
+    {
+        $nonWallEarned      = 0;
+        $nonWallTarget      = 0;
+        $wallEarned         = 0;
+        $wallTarget         = 0;
+        $totalMissingLevels = 0;
+        $itemsList          = [];
+
+        foreach ($standards as $std) {
+            $owned           = $ownedItems->get($std->item_code);
+            $itemName        = $std->definition?->item_name ?? $owned?->item_name ?? (string) $std->item_code;
+            $subCategoryName = $std->definition?->subCategory?->name;
+
+            $maxCount     = (int) $std->max_count;
+            $maxLevel     = (int) $std->max_level;
+            $targetPoints = $maxCount * $maxLevel;
+
+            $ownedCount   = $owned ? (int) $owned->total_count : 0;
+            $earnedPoints = min($targetPoints, $this->calculateEarnedPoints($owned, $maxLevel));
+
+            $missingCount  = max(0, $maxCount - $ownedCount);
+            $missingLevels = max(0, $targetPoints - $earnedPoints);
+            $isItemMax     = ($missingCount === 0 && $missingLevels === 0);
+
+            $totalMissingLevels += $missingLevels;
+
+            if ((string) $std->item_code === '1000010' || strtolower($itemName) === 'wall') {
+                $wallEarned += $earnedPoints;
+                $wallTarget += $targetPoints;
+            } else {
                 $nonWallEarned += $earnedPoints;
                 $nonWallTarget += $targetPoints;
             }
 
-            if ($nonWallTarget > 0) {
-                $account->max_progress_no_wall = round(($nonWallEarned / $nonWallTarget) * 100, 2);
-                $account->max_progress_current = $nonWallEarned;
-                $account->max_progress_target  = $nonWallTarget;
+            $isDefense = $this->isDefenseBuilding((string) $std->item_code, $subCategoryName);
+
+            $itemsList[] = [
+                'item_code'        => $std->item_code,
+                'item_name'        => $itemName,
+                'sub_category'     => $subCategoryName ?? ($isDefense ? 'Pertahanan' : 'Non-Pertahanan'),
+                'is_defense'       => $isDefense,
+                'owned_count'      => $ownedCount,
+                'max_count'        => $maxCount,
+                'missing_count'    => $missingCount,
+                'max_level'        => $maxLevel,
+                'missing_levels'   => $missingLevels,
+                'levels_summary'   => $this->formatLevelsSummary($owned),
+                'levels_breakdown' => $this->extractLevelsBreakdown($owned),
+                'percentage'       => $targetPoints > 0 ? round(($earnedPoints / $targetPoints) * 100, 1) : 100.0,
+                'is_max'           => $isItemMax,
+            ];
+        }
+
+        usort($itemsList, fn ($a, $b) => [$a['is_max'], $a['item_name']] <=> [$b['is_max'], $b['item_name']]);
+
+        $totalTarget = $nonWallTarget + $wallTarget;
+        $totalEarned = $nonWallEarned + $wallEarned;
+
+        return [
+            'is_fully_max'          => $totalMissingLevels === 0,
+            'total_missing_levels'  => $totalMissingLevels,
+            'non_wall_earned'       => $nonWallEarned,
+            'non_wall_target'       => $nonWallTarget,
+            'progress_without_wall' => $nonWallTarget > 0 ? round(($nonWallEarned / $nonWallTarget) * 100, 2) : 0,
+            'progress_wall_only'    => $wallTarget > 0 ? round(($wallEarned / $wallTarget) * 100, 2) : 0,
+            'progress_overall'      => $totalTarget > 0 ? round(($totalEarned / $totalTarget) * 100, 2) : 0,
+            'items'                 => $itemsList,
+        ];
+    }
+
+    private function extractLevelsBreakdown(?CocAccountItem $owned): array
+    {
+        if (!$owned) {
+            return [];
+        }
+
+        $details = is_string($owned->levels_detail)
+            ? json_decode($owned->levels_detail, true)
+            : $owned->levels_detail;
+
+        if (!is_array($details) || empty($details)) {
+            $cnt = (int) ($owned->total_count ?? 0);
+            $lvl = (int) ($owned->max_level ?? 0);
+            return $cnt > 0 ? [['lvl' => $lvl, 'count' => $cnt]] : [];
+        }
+
+        $grouped = [];
+        foreach ($details as $entry) {
+            $lvl = (int) ($entry['lvl'] ?? 0);
+            $cnt = (int) ($entry['count'] ?? 1);
+            $grouped[$lvl] = ($grouped[$lvl] ?? 0) + $cnt;
+        }
+
+        krsort($grouped);
+
+        $result = [];
+        foreach ($grouped as $lvl => $cnt) {
+            $result[] = [
+                'lvl'   => (int) $lvl,
+                'count' => (int) $cnt,
+            ];
+        }
+
+        return $result;
+    }
+
+    private function isDefenseBuilding(string $itemCode, ?string $subCategoryName): bool
+    {
+        if ($subCategoryName !== null) {
+            $lower = mb_strtolower($subCategoryName);
+            if (str_contains($lower, 'pertahanan') || str_contains($lower, 'defense')) {
+                return true;
             }
         }
+
+        return in_array($itemCode, self::DEFENSE_ITEM_CODES, true);
+    }
+
+    private function resolveThImageUrl(int $th): string
+    {
+        foreach (['png', 'webp', 'jpg'] as $ext) {
+            $relativePath = "images/th/th-{$th}.{$ext}";
+            if (file_exists(public_path($relativePath))) {
+                return asset($relativePath);
+            }
+        }
+
+        return asset("images/th/th-{$th}.png");
+    }
+
+    private function formatLevelsSummary(?CocAccountItem $owned): string
+    {
+        if (!$owned) {
+            return 'Belum dibangun';
+        }
+
+        $details = is_string($owned->levels_detail)
+            ? json_decode($owned->levels_detail, true)
+            : $owned->levels_detail;
+
+        if (!is_array($details) || empty($details)) {
+            return "{$owned->total_count}x Lvl {$owned->max_level}";
+        }
+
+        usort($details, fn ($a, $b) => ((int) ($b['lvl'] ?? 0)) <=> ((int) ($a['lvl'] ?? 0)));
+
+        $parts = [];
+        foreach ($details as $entry) {
+            $cnt = (int) ($entry['count'] ?? 1);
+            $lvl = (int) ($entry['lvl'] ?? 0);
+            $parts[] = "{$cnt}x Lvl {$lvl}";
+        }
+
+        return implode(', ', $parts);
     }
 
     private function calculateEarnedPoints(?CocAccountItem $owned, int $capLevel): int
@@ -254,8 +449,8 @@ class CocAccountController extends Controller
 
     public function show(Request $request, CocAccount $account)
     {
-        // Hitung persentase Progres Max Akun (tanpa Wall) untuk ditampilkan di Card Profil
-        $this->attachMaxProgressWithoutWall(collect([$account]));
+        // Hitung persentase Progres Max Akun & siapkan data modal Detail & Prioritas
+        $modalData = $this->attachMaxProgressAndModalData(collect([$account]));
 
         $viewMode = $request->query('view', 'defense'); // 'defense' atau 'all'
         $subCategoryFilter = $request->query('sub_category', '');
@@ -329,6 +524,7 @@ class CocAccountController extends Controller
 
         return view('accounts.show', [
             'account' => $account,
+            'modalData' => $modalData,
             'mineralInfo' => $mineralInfo,
             'viewMode' => $viewMode,
             'subCategories' => $subCategories,

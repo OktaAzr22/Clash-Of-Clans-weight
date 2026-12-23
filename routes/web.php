@@ -108,8 +108,7 @@ Route::prefix('th-standards')->name('th-standards.')->group(function () {
     Route::post('/generate-all', [ThMaxStandardController::class, 'generateAll'])->name('generate-all');
 });
 
-Route::get('/max-progress', [MaxProgressController::class, 'index'])
-    ->name('max-progress.index');
+
 
 // 12. Catatan Prioritas Upgrade & Export PDF (Terpisah Khusus)
 Route::prefix('upgrade-priorities')->name('upgrade-priorities.')->group(function () {

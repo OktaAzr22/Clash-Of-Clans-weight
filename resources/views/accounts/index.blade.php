@@ -175,7 +175,7 @@
                                     <button type="button" onclick="copyTag(this, '{{ $account->tag }}')" title="Klik untuk menyalin tag"
                                             class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-200/70 border border-indigo-100 dark:border-indigo-800 px-2 py-0.5 rounded-md transition">
                                         <span class="tag-text">{{ $account->tag }}</span>
-                                        <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                        <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     </button>
                                 </div>
                             </td>
@@ -296,10 +296,45 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                             </svg>
                                         </a>
-                                        <span class="pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} right-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/def:opacity-100 group-hover/def:scale-100 transition-all duration-150 z-30">
+                                        <span class="pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/def:opacity-100 group-hover/def:scale-100 transition-all duration-150 z-30">
                                             Pertahanan
-                                            <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} right-3 border-4 border-transparent"></span>
+                                            <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} left-1/2 -translate-x-1/2 border-4 border-transparent"></span>
                                         </span>
+                                    </div>
+
+                                    {{-- Icon Detail Progres & Prioritas Upgrade --}}
+                                    <div class="group/detail relative inline-flex items-center justify-center">
+                                        @if ($account->has_th_standards)
+                                            <button type="button"
+                                                    onclick="openDetailModal({{ $account->id }})"
+                                                    aria-label="Detail Progres & Prioritas"
+                                                    class="relative w-[2.125rem] h-[2.125rem] inline-flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-lg transition cursor-pointer">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                                                </svg>
+                                                @if ($account->priority_count > 0)
+                                                    <span class="absolute -top-1.5 -right-1.5 min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs">
+                                                        {{ $account->priority_count }}
+                                                    </span>
+                                                @endif
+                                            </button>
+                                            <span class="pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} right-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/detail:opacity-100 group-hover/detail:scale-100 transition-all duration-150 z-30">
+                                                Detail & Prioritas{{ $account->priority_count > 0 ? " ({$account->priority_count})" : '' }}
+                                                <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} right-3 border-4 border-transparent"></span>
+                                            </span>
+                                        @else
+                                            <a href="{{ route('th-standards.index', $account->town_hall_level ? ['th' => $account->town_hall_level] : []) }}"
+                                               aria-label="Atur Standar TH"
+                                               class="w-[2.125rem] h-[2.125rem] inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-amber-700 border border-slate-200 dark:border-slate-700 rounded-lg transition">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                                </svg>
+                                            </a>
+                                            <span class="pointer-events-none absolute {{ $isFirstRow ? 'top-full mt-2' : 'bottom-full mb-2' }} right-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 scale-95 group-hover/detail:opacity-100 group-hover/detail:scale-100 transition-all duration-150 z-30">
+                                                Standar TH belum diatur
+                                                <span class="absolute {{ $isFirstRow ? 'bottom-full border-b-slate-900 dark:border-b-slate-700' : 'top-full border-t-slate-900 dark:border-t-slate-700' }} right-3 border-4 border-transparent"></span>
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -336,6 +371,8 @@
                 {{ $accounts->links() }}
             </div>
         @endif
+
+        <script type="application/json" id="modal-accounts-json">@json($modalData ?? [])</script>
     </div>
 </div>
 
@@ -575,4 +612,6 @@
 </script>
 @include('accounts.partials.war-roster-scripts')
 @endpush
+
+@include('accounts.partials.max-progress-modal', ['modalData' => $modalData ?? []])
 @endsection
