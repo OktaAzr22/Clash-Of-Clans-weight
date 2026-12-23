@@ -81,8 +81,17 @@ class MineralEstimationController extends Controller
 
     public function index(Request $request)
     {
+        // Jika dibuka langsung lewat browser (bukan AJAX), arahkan ke Perbandingan Mineral & buka modalnya
+        if (!$request->ajax() && !$request->wantsJson()) {
+            $params = ['open_estimation' => 1];
+            if ($request->filled('th')) {
+                $params['th'] = (int) $request->input('th');
+            }
+            return redirect()->route('mineral-comparison.index', $params);
+        }
+
         $selectedTh = $request->filled('th') ? (int) $request->input('th') : null;
-        $statusFilter = $request->input('status', 'all'); // all | ready | high_match | no_json
+        $statusFilter = $request->input('status', 'all');
         $search = trim((string) $request->input('q', ''));
 
         $allAccounts = CocAccount::with(['items' => function ($q) {
@@ -122,7 +131,7 @@ class MineralEstimationController extends Controller
             return $this->estimateForAccount($target, $targetProfile, $thReferences, $profiles);
         });
 
-        // Statistik Global (sebelum filter)
+        // Statistik Global (sebelum filter TH)
         $stats = [
             'total_missing'    => $allEstimations->count(),
             'ready_estimated'  => $allEstimations->where('can_estimate', true)->count(),
@@ -130,7 +139,7 @@ class MineralEstimationController extends Controller
             'total_references' => $allAccounts->whereNotNull('war_mineral_ge')->count(),
         ];
 
-        // Terapkan filter tampilan
+        // Terapkan filter TH & pencarian
         $filteredEstimations = $allEstimations->filter(function (array $item) use ($selectedTh, $statusFilter, $search) {
             /** @var CocAccount $acc */
             $acc = $item['account'];
@@ -160,13 +169,69 @@ class MineralEstimationController extends Controller
             return true;
         })->values();
 
-        return view('mineral-estimation.index', [
-            'availableThs' => $availableThs,
-            'selectedTh'   => $selectedTh,
-            'statusFilter' => $statusFilter,
-            'search'       => $search,
-            'stats'        => $stats,
-            'estimations'  => $filteredEstimations,
+        $counts = [
+            'all'       => $filteredEstimations->count(),
+            'ready'     => $filteredEstimations->where('can_estimate', true)->count(),
+            'identical' => $filteredEstimations->where('is_identical_match', true)->count(),
+            'no_json'   => $filteredEstimations->where('has_json', false)->count(),
+        ];
+
+        $rows = $filteredEstimations->map(function (array $est) {
+            /** @var CocAccount $acc */
+            $acc = $est['account'];
+
+            $rangeText = null;
+            if ($est['range_min_ge'] !== null && $est['range_max_ge'] !== null) {
+                $rangeText = $est['range_min_ge'] === $est['range_max_ge']
+                    ? 'Ref tepat: ' . number_format($est['range_min_ge'], 0, ',', '.')
+                    : number_format($est['range_min_ge'], 0, ',', '.') . ' – ' . number_format($est['range_max_ge'], 0, ',', '.');
+            }
+
+            $refs = $est['references']->map(function (array $refItem) {
+                /** @var CocAccount $refAcc */
+                $refAcc = $refItem['account'];
+                return [
+                    'id'                  => $refAcc->id,
+                    'name'                => $refAcc->name,
+                    'mineral_ge_fmt'      => number_format($refAcc->war_mineral_ge, 0, ',', '.'),
+                    'similarity'          => $refItem['similarity'],
+                    'is_weight_identical' => (bool) $refItem['is_weight_identical'],
+                    'diff_highlights'     => $refItem['diff_highlights'] ?? [],
+                ];
+            })->values()->all();
+
+            return [
+                'account' => [
+                    'id'            => $acc->id,
+                    'name'          => $acc->name,
+                    'tag'           => $acc->tag,
+                    'th'            => $acc->town_hall_level,
+                    'is_war_roster' => (bool) $acc->is_war_roster,
+                ],
+                'has_json'           => (bool) $est['has_json'],
+                'can_estimate'       => (bool) $est['can_estimate'],
+                'is_identical_match' => (bool) $est['is_identical_match'],
+                'confidence_label'   => $est['confidence_label'],
+                'confidence_tone'    => $est['confidence_tone'],
+                'direction_note'     => $est['direction_note'],
+                'def_score'          => $est['def_score'],
+                'hero_score'         => $est['hero_score'],
+                'estimated_ge'       => $est['estimated_ge'],
+                'estimated_ge_fmt'   => $est['estimated_ge'] !== null ? number_format($est['estimated_ge'], 0, ',', '.') : null,
+                'estimated_de'       => $est['estimated_de'],
+                'estimated_de_fmt'   => $est['estimated_de'] !== null ? number_format($est['estimated_de'], 0, ',', '.') : null,
+                'range_text'         => $rangeText,
+                'references'         => $refs,
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'ok'            => true,
+            'available_ths' => $availableThs->values()->all(),
+            'selected_th'   => $selectedTh,
+            'stats'         => $stats,
+            'counts'        => $counts,
+            'estimations'   => $rows,
         ]);
     }
 

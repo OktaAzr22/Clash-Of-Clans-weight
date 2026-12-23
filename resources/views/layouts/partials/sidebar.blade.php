@@ -73,14 +73,6 @@
                     'children' => [],
                 ],
                 [
-                    'key'      => 'mineral-estimation',
-                    'label'    => 'Estimasi Perolehan Mineral',
-                    'url'      => $resolveRouteUrl('mineral-estimation.index', [], '/mineral-estimation'),
-                    'active'   => request()->routeIs('mineral-estimation.*'),
-                    'icon'     => 'M12 3v18m9-9H3m15.364-6.364l-12.728 12.728m0-12.728l12.728 12.728',
-                    'children' => [],
-                ],
-                [
                     'key'      => 'upgrade-priorities',
                     'label'    => 'Catatan Prioritas',
                     'url'      => $resolveRouteUrl('upgrade-priorities.index', [], '/upgrade-priorities'),

@@ -6,73 +6,128 @@
 @php
     $modalSubCategories = \App\Models\CocSubCategory::orderBy('sort_order')->get();
     $compareEndpointUrl = route('mineral-comparison.compare-two');
+    $estimationEndpointUrl = route('mineral-estimation.index');
+    $estimationCompareUrl = route('mineral-estimation.compare');
 @endphp
 
 <div class="space-y-6">
-    {{-- HEADER --}}
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400 mb-1">
-                <span class="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                Audit Bobot & Log Mineral • Per Town Hall
+    {{-- HEADER & TOOLBAR --}}
+    <div class="space-y-4">
+        {{-- Baris 1: Judul Halaman & Tombol Alat Bantu --}}
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400 mb-1">
+                    <span class="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+                    Audit Bobot & Log Mineral
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Perbandingan Akun TH {{ $selectedTh }}
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Analisis selisih mineral, level pertahanan, estimasi akun kosong, serta perbandingan head-to-head antar akun.
+                </p>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Perbandingan Semua Akun TH {{ $selectedTh }}
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Lihat selisih mineral seluruh akun pada TH yang sama, cek rincian bangunan pertahanan tiap akun, atau bandingkan 2 akun pilihan secara berdampingan.
-            </p>
+
+            {{-- Kelompok Tombol Aksi (Seragam & Tidak Tabrakan Warna) --}}
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button type="button"
+                        onclick="MineralEstimationModal.open()"
+                        class="h-10 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Estimasi Mineral</span>
+                    @if (($missingMineralTotal ?? 0) > 0)
+                        <span class="rounded-md bg-emerald-50 dark:bg-emerald-950 border border-emerald-200/80 dark:border-emerald-800 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                            {{ $missingMineralTotal }}
+                        </span>
+                    @endif
+                </button>
+
+                <button type="button"
+                        onclick="TwoAccountsModal.openFromDropdown()"
+                        class="h-10 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                    </svg>
+                    <span>Bandingkan 1 vs 1</span>
+                </button>
+            </div>
         </div>
 
-        {{-- Tombol Bandingkan 2 Akun & Filter Status --}}
-        <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button"
-                    onclick="TwoAccountsModal.openFromDropdown()"
-                    class="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-                </svg>
-                <span>Bandingkan 2 Akun (1 vs 1)</span>
-            </button>
+        {{-- Baris 2: Control Bar Khusus Filter (Town Hall & Scope Akun) --}}
+        <form method="GET"
+              action="{{ route('mineral-comparison.index') }}"
+              class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:px-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
+            <input type="hidden" name="cat" value="{{ $category }}">
+            <input type="hidden" name="only_diff" value="{{ $onlyDiff ? '1' : '0' }}">
+            <input type="hidden" name="scope" id="headerScopeInput" value="{{ $scope }}">
 
-            <form method="GET" action="{{ route('mineral-comparison.index') }}" class="flex flex-wrap items-center gap-2">
-                <input type="hidden" name="th" value="{{ $selectedTh }}">
-                <input type="hidden" name="cat" value="{{ $category }}">
-                <input type="hidden" name="only_diff" value="{{ $onlyDiff ? '1' : '0' }}">
+            {{-- Kiri: Pemilih Town Hall --}}
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1 hidden md:inline">
+                    Filter TH:
+                </span>
+                @if ($availableThs->isNotEmpty())
+                    <div class="relative w-full sm:w-auto">
+                        <select name="th"
+                                aria-label="Pilih Town Hall"
+                                onchange="this.form.submit()"
+                                class="h-9 w-full sm:w-44 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-3 pr-8 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            @foreach ($availableThs as $th)
+                                <option value="{{ $th }}" @selected((int) $selectedTh === (int) $th)>
+                                    Town Hall {{ $th }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                @endif
+            </div>
 
-                <select name="scope"
-                        onchange="this.form.submit()"
-                        class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="all" @selected($scope === 'all')>Semua Akun TH {{ $selectedTh }}</option>
-                    <option value="roster" @selected($scope === 'roster')>Hanya Peserta Ikut War</option>
-                    <option value="needs_update" @selected($scope === 'needs_update')>
-                        Perlu Update Mineral ({{ $needsUpdateTotal }})
-                    </option>
-                </select>
-            </form>
-        </div>
+            {{-- Kanan: Segmented Tabs untuk Scope Akun (1-Klik Tanpa Buka Dropdown) --}}
+            <div class="inline-flex flex-wrap items-center rounded-xl bg-slate-100/90 dark:bg-slate-800/70 p-1 gap-1">
+                <button type="button"
+                        onclick="document.getElementById('headerScopeInput').value='all'; this.form.submit();"
+                        class="px-3 py-1.5 rounded-lg text-xs transition cursor-pointer {{ $scope === 'all'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-extrabold shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold' }}">
+                    Semua Akun
+                </button>
+
+                <button type="button"
+                        onclick="document.getElementById('headerScopeInput').value='roster'; this.form.submit();"
+                        class="px-3 py-1.5 rounded-lg text-xs transition cursor-pointer {{ $scope === 'roster'
+                            ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 font-extrabold shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold' }}">
+                    Ikut War
+                </button>
+
+                <button type="button"
+                        onclick="document.getElementById('headerScopeInput').value='needs_update'; this.form.submit();"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition cursor-pointer {{ $scope === 'needs_update'
+                            ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 font-extrabold shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold' }}">
+                    <span>Perlu Update</span>
+                    @if ($needsUpdateTotal > 0)
+                        <span class="rounded-full px-1.5 py-0.2 font-mono text-[10px] font-extrabold {{ $scope === 'needs_update'
+                            ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-400' }}">
+                            {{ $needsUpdateTotal }}
+                        </span>
+                    @endif
+                </button>
+            </div>
+        </form>
     </div>
-
-    {{-- TAB TOWN HALL --}}
-    @if ($availableThs->isNotEmpty())
-        <div class="flex items-center gap-2 overflow-x-auto pb-1">
-            @foreach ($availableThs as $th)
-                <a href="{{ route('mineral-comparison.index', ['th' => $th, 'scope' => $scope, 'cat' => $category, 'only_diff' => $onlyDiff ? '1' : '0']) }}"
-                   class="shrink-0 rounded-xl px-4 py-2 text-xs sm:text-sm font-extrabold border transition
-                   {{ (int) $selectedTh === (int) $th
-                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
-                    TH {{ $th }}
-                </a>
-            @endforeach
-        </div>
-    @endif
 
     @if ($accounts->isEmpty())
         <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-6 py-12 text-center">
             <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Tidak Ada Akun pada Filter Ini</h2>
             <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Pilih tab Town Hall lain atau ubah filter di kanan atas.
+                Pilih Town Hall lain atau ubah filter di kanan atas.
             </p>
         </div>
     @else
@@ -219,7 +274,7 @@
         </div>
 
         {{-- BAGIAN 2: MATRIKS RINCIAN SEMUA AKUN DI TH TERPILIH --}}
-        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div id="matrixComparisonSection" class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
@@ -230,14 +285,20 @@
                     </p>
                 </div>
 
-                {{-- Filter Kategori Bangunan --}}
-                <form method="GET" action="{{ route('mineral-comparison.index') }}" class="flex flex-wrap items-center gap-2">
+                {{-- Filter Kategori Bangunan (AJAX tanpa reload agar posisi scroll tetap) --}}
+                <form id="matrixFilterForm"
+                      method="GET"
+                      action="{{ route('mineral-comparison.index') }}"
+                      onsubmit="event.preventDefault(); MatrixFilter.apply();"
+                      data-no-loader
+                      class="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="th" value="{{ $selectedTh }}">
                     <input type="hidden" name="scope" value="{{ $scope }}">
 
-                    <select name="cat"
-                            onchange="this.form.submit()"
-                            class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                    <select id="matrixCatSelect"
+                            name="cat"
+                            onchange="MatrixFilter.apply()"
+                            class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
                         <option value="all" @selected($category === 'all')>Semua Kategori</option>
                         <option value="Pertahanan" @selected($category === 'Pertahanan')>Pertahanan (Penentu Bobot)</option>
                         <option value="Hero" @selected($category === 'Hero')>Hero</option>
@@ -246,19 +307,20 @@
                         <option value="Tembok & Jebakan" @selected($category === 'Tembok & Jebakan')>Tembok & Jebakan</option>
                     </select>
 
-                    <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-                        <input type="checkbox"
+                    <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                        <input id="matrixOnlyDiffCheckbox"
+                               type="checkbox"
                                name="only_diff"
                                value="1"
                                @checked($onlyDiff)
-                               onchange="this.form.submit()"
+                               onchange="MatrixFilter.apply()"
                                class="rounded border-slate-300 text-indigo-600">
                         <span>Hanya yang Berbeda</span>
                     </label>
                 </form>
             </div>
 
-            <div class="overflow-x-auto">
+            <div id="matrixTableWrapper" class="overflow-x-auto transition-opacity duration-150">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -418,38 +480,36 @@
     </div>
 </div>
 
-{{-- MODAL PERBANDINGAN KHUSUS 2 AKUN (HEAD-TO-HEAD: MINERAL + DETAIL BANGUNAN) --}}
-<div id="twoAccountsCompareModal"
-     onclick="if(event.target === this) TwoAccountsModal.close()"
-     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-2.5 sm:p-5">
-    <div class="w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        {{-- Header Modal --}}
-        <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+@push('modals')
+    {{-- MODAL 1: PERBANDINGAN KHUSUS 2 AKUN (HEAD-TO-HEAD: MINERAL + DETAIL BANGUNAN) --}}
+    <x-modal id="twoAccountsCompareModal" size="max-w-5xl">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
             <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600">
                     Head-to-Head Comparison
                 </div>
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
                     Perbandingan Detail 2 Akun (Mineral & Bangunan)
                 </h3>
             </div>
             <button type="button"
                     onclick="TwoAccountsModal.close()"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer">
-                ✕
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
             </button>
         </div>
 
-        {{-- Pemilih Akun A vs Akun B --}}
-        <div class="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="px-5 py-3.5 bg-white border-b border-slate-200 shrink-0">
             <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-2.5">
                 <div>
-                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 mb-1">
                         Akun A (Kiri)
                     </label>
                     <select id="compareSelectA"
                             onchange="TwoAccountsModal.fetchComparison()"
-                            class="w-full rounded-xl border-2 border-indigo-300 dark:border-indigo-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            class="w-full rounded-xl border-2 border-indigo-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         @foreach ($allAccountsForCompare as $optAcc)
                             <option value="{{ $optAcc->id }}">
                                 TH {{ $optAcc->town_hall_level ?? '-' }} • {{ $optAcc->name }} ({{ $optAcc->tag }}) — {{ $optAcc->war_mineral_ge !== null ? number_format($optAcc->war_mineral_ge, 0, ',', '.') : 'Belum mineral' }}
@@ -462,7 +522,7 @@
                     <button type="button"
                             onclick="TwoAccountsModal.swapAccounts()"
                             title="Tukar Posisi Akun A dan Akun B"
-                            class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 p-2 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                            class="rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 p-2 text-slate-700 transition cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
                         </svg>
@@ -470,12 +530,12 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">
                         Akun B (Kanan)
                     </label>
                     <select id="compareSelectB"
                             onchange="TwoAccountsModal.fetchComparison()"
-                            class="w-full rounded-xl border-2 border-amber-300 dark:border-amber-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            class="w-full rounded-xl border-2 border-amber-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
                         @foreach ($allAccountsForCompare as $optAcc)
                             <option value="{{ $optAcc->id }}">
                                 TH {{ $optAcc->town_hall_level ?? '-' }} • {{ $optAcc->name }} ({{ $optAcc->tag }}) — {{ $optAcc->war_mineral_ge !== null ? number_format($optAcc->war_mineral_ge, 0, ',', '.') : 'Belum mineral' }}
@@ -486,9 +546,8 @@
             </div>
         </div>
 
-        {{-- Body Konten Perbandingan --}}
         <div class="flex-1 overflow-y-auto p-5 space-y-4">
-            <div id="twoCompLoading" class="hidden py-14 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div id="twoCompLoading" class="hidden py-14 text-center text-xs text-slate-500">
                 <svg class="w-6 h-6 animate-spin text-indigo-600 mx-auto mb-2" viewBox="0 0 24 24" fill="none">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
                     <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
@@ -497,69 +556,62 @@
             </div>
 
             <div id="twoCompContent" class="hidden space-y-4">
-                {{-- Kartu Ringkasan Mineral & Selisih --}}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
-                    {{-- Ringkasan Akun A --}}
-                    <div class="rounded-xl border border-indigo-200 dark:border-indigo-900/80 bg-indigo-50/40 dark:bg-indigo-950/25 p-3.5 flex flex-col justify-between">
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Akun A</span>
-                                <span id="twoCompThA" class="rounded bg-indigo-100 dark:bg-indigo-900/70 px-2 py-0.5 font-mono text-[10px] font-extrabold text-indigo-800 dark:text-indigo-200">TH -</span>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Akun A</span>
+                                <span id="twoCompThA" class="rounded bg-indigo-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-indigo-800">TH -</span>
                             </div>
-                            <div id="twoCompNameA" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-1 truncate">-</div>
+                            <div id="twoCompNameA" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">-</div>
                             <div id="twoCompTagA" class="font-mono text-[11px] text-slate-400">-</div>
                         </div>
-                        <div class="mt-3 pt-2.5 border-t border-indigo-200/60 dark:border-indigo-800/50">
-                            <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Mineral Gold / Elixir</div>
-                            <div id="twoCompGeA" class="font-mono text-lg font-extrabold text-amber-600 dark:text-amber-400">-</div>
-                            <div id="twoCompDeA" class="font-mono text-[11px] font-bold text-purple-600 dark:text-purple-400 hidden"></div>
+                        <div class="mt-3 pt-2.5 border-t border-indigo-200/60">
+                            <div class="text-[10px] font-semibold text-slate-500">Mineral Gold / Elixir</div>
+                            <div id="twoCompGeA" class="font-mono text-lg font-extrabold text-amber-600">-</div>
+                            <div id="twoCompDeA" class="font-mono text-[11px] font-bold text-purple-600 hidden"></div>
                         </div>
                     </div>
 
-                    {{-- Selisih di Tengah --}}
-                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5 flex flex-col items-center justify-center text-center">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col items-center justify-center text-center">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                             Selisih Mineral (A − B)
                         </div>
-                        <div id="twoCompGeDiff" class="font-mono text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1">
+                        <div id="twoCompGeDiff" class="font-mono text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
                             -
                         </div>
-                        <div id="twoCompDeDiff" class="font-mono text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5 hidden"></div>
-                        <div id="twoCompItemStatsBadge" class="mt-2.5 inline-block rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                        <div id="twoCompDeDiff" class="font-mono text-[11px] font-bold text-purple-600 mt-0.5 hidden"></div>
+                        <div id="twoCompItemStatsBadge" class="mt-2.5 inline-block rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
                             0 item berbeda
                         </div>
                     </div>
 
-                    {{-- Ringkasan Akun B --}}
-                    <div class="rounded-xl border border-amber-200 dark:border-amber-900/80 bg-amber-50/40 dark:bg-amber-950/20 p-3.5 flex flex-col justify-between">
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Akun B</span>
-                                <span id="twoCompThB" class="rounded bg-amber-100 dark:bg-amber-900/70 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-800 dark:text-amber-200">TH -</span>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Akun B</span>
+                                <span id="twoCompThB" class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-800">TH -</span>
                             </div>
-                            <div id="twoCompNameB" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-1 truncate">-</div>
+                            <div id="twoCompNameB" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">-</div>
                             <div id="twoCompTagB" class="font-mono text-[11px] text-slate-400">-</div>
                         </div>
-                        <div class="mt-3 pt-2.5 border-t border-amber-200/60 dark:border-amber-800/50">
-                            <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Mineral Gold / Elixir</div>
-                            <div id="twoCompGeB" class="font-mono text-lg font-extrabold text-amber-600 dark:text-amber-400">-</div>
-                            <div id="twoCompDeB" class="font-mono text-[11px] font-bold text-purple-600 dark:text-purple-400 hidden"></div>
+                        <div class="mt-3 pt-2.5 border-t border-amber-200/60">
+                            <div class="text-[10px] font-semibold text-slate-500">Mineral Gold / Elixir</div>
+                            <div id="twoCompGeB" class="font-mono text-lg font-extrabold text-amber-600">-</div>
+                            <div id="twoCompDeB" class="font-mono text-[11px] font-bold text-purple-600 hidden"></div>
                         </div>
                     </div>
                 </div>
 
-                {{-- Kesimpulan Otomatis 1 vs 1 --}}
-                <div id="twoCompConclusion" class="rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70 px-4 py-3 text-xs font-semibold text-indigo-950 dark:text-indigo-200"></div>
+                <div id="twoCompConclusion" class="rounded-xl bg-indigo-50/80 border border-indigo-200/80 px-4 py-3 text-xs font-semibold text-indigo-950"></div>
 
-                {{-- Skor Kategori Berdampingan --}}
                 <div id="twoCompCategoryGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
 
-                {{-- Filter Bar Detail Bangunan --}}
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="twoCompCatFilter"
                                 onchange="TwoAccountsModal.renderTable()"
-                                class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                                class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800">
                             <option value="all">Semua Kategori</option>
                             <option value="Pertahanan">Pertahanan (Penentu Bobot)</option>
                             <option value="Hero">Hero</option>
@@ -568,7 +620,7 @@
                             <option value="Tembok & Jebakan">Tembok & Jebakan</option>
                         </select>
 
-                        <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <label class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer">
                             <input id="twoCompOnlyDiff"
                                    type="checkbox"
                                    onchange="TwoAccountsModal.renderTable()"
@@ -581,83 +633,77 @@
                            type="text"
                            oninput="TwoAccountsModal.renderTable()"
                            placeholder="Cari bangunan / item..."
-                           class="w-full sm:w-56 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                           class="w-full sm:w-56 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
-                {{-- Tabel Rincian Bangunan Akun A vs Akun B --}}
-                <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
-                                <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
                                     <th class="px-4 py-2.5 font-extrabold">Bangunan / Item</th>
-                                    <th id="twoCompColHeadA" class="px-4 py-2.5 font-extrabold text-indigo-700 dark:text-indigo-300">Akun A</th>
-                                    <th id="twoCompColHeadB" class="px-4 py-2.5 font-extrabold text-amber-700 dark:text-amber-300">Akun B</th>
+                                    <th id="twoCompColHeadA" class="px-4 py-2.5 font-extrabold text-indigo-700">Akun A</th>
+                                    <th id="twoCompColHeadB" class="px-4 py-2.5 font-extrabold text-amber-700">Akun B</th>
                                     <th class="px-4 py-2.5 font-extrabold text-right">Status / Selisih</th>
                                 </tr>
                             </thead>
-                            <tbody id="twoCompTbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            <tbody id="twoCompTbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Footer Modal --}}
-        <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end shrink-0">
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end shrink-0">
             <button type="button"
                     onclick="TwoAccountsModal.close()"
-                    class="rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
+                    class="rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
                 Tutup
             </button>
         </div>
-    </div>
-</div>
+    </x-modal>
 
-{{-- MODAL RINCIAN BANGUNAN PERTAHANAN AKUN (AJAX) --}}
-<div id="defenseDetailModal"
-     onclick="if(event.target === this) DefenseDetailModal.close()"
-     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-3 sm:p-5">
-    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        {{-- Header Modal --}}
-        <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
+    {{-- MODAL 2: RINCIAN BANGUNAN PERTAHANAN AKUN (AJAX) --}}
+    <x-modal id="defenseDetailModal" size="max-w-2xl">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span id="defModalRankBadge" class="rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 font-mono text-[11px] font-extrabold">
+                    <span id="defModalRankBadge" class="rounded-md bg-indigo-100 text-indigo-700 px-2 py-0.5 font-mono text-[11px] font-extrabold">
                         #1
                     </span>
-                    <h3 id="defModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                    <h3 id="defModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">
                         Data Bangunan Pertahanan
                     </h3>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap mt-1 text-xs">
-                    <span id="defModalSub" class="font-mono text-slate-500 dark:text-slate-400"></span>
-                    <span class="text-slate-300 dark:text-slate-700">•</span>
-                    <span class="font-semibold text-slate-600 dark:text-slate-300">
-                        Mineral: <strong id="defModalMineral" class="font-mono text-amber-600 dark:text-amber-400">-</strong>
+                    <span id="defModalSub" class="font-mono text-slate-500"></span>
+                    <span class="text-slate-300">•</span>
+                    <span class="font-semibold text-slate-600">
+                        Mineral: <strong id="defModalMineral" class="font-mono text-amber-600">-</strong>
                     </span>
                 </div>
             </div>
             <button type="button"
                     onclick="DefenseDetailModal.close()"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer">
-                ✕
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
             </button>
         </div>
 
-        {{-- Dropdown Filter Kelompok (CocSubCategory) & Cari Bangunan --}}
-        <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+        <div class="px-5 py-3 border-b border-slate-200 bg-white flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             <div class="relative flex-1">
                 <select id="defModalGroupSelect"
                         onchange="DefenseDetailModal.renderRows()"
-                        class="appearance-none w-full rounded-xl border-2 border-amber-400 dark:border-amber-500 bg-white dark:bg-slate-800 pl-3.5 pr-9 py-2 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400/40 transition cursor-pointer">
+                        class="appearance-none w-full rounded-xl border-2 border-amber-400 bg-white pl-3.5 pr-9 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 transition cursor-pointer">
                     <option value="all_defense">Semua Pertahanan Desa Asal</option>
                     @foreach ($modalSubCategories as $subCat)
                         <option value="{{ $subCat->slug }}">Kelompok: {{ $subCat->name }}</option>
                     @endforeach
                     <option value="all_buildings">Semua Bangunan (Termasuk Non-Pertahanan)</option>
                 </select>
-                <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                 </svg>
             </div>
@@ -666,12 +712,11 @@
                    type="text"
                    oninput="DefenseDetailModal.renderRows()"
                    placeholder="Cari nama bangunan..."
-                   class="w-full sm:w-48 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                   class="w-full sm:w-48 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
-        {{-- Body Modal --}}
         <div class="flex-1 overflow-y-auto">
-            <div id="defModalLoading" class="hidden py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div id="defModalLoading" class="hidden py-12 text-center text-xs text-slate-500">
                 <svg class="w-5 h-5 animate-spin text-indigo-600 mx-auto mb-2" viewBox="0 0 24 24" fill="none">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
                     <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
@@ -680,13 +725,13 @@
             </div>
 
             <div id="defModalEmpty" class="hidden px-5 py-12 text-center">
-                <p id="defModalEmptyText" class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                <p id="defModalEmptyText" class="text-xs sm:text-sm font-semibold text-slate-500">
                     Tidak ada data bangunan pada kelompok ini.
                 </p>
             </div>
 
             <table id="defModalTable" class="hidden w-full text-left border-collapse text-xs">
-                <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800/95 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
                     <tr>
                         <th class="px-5 py-2.5 font-extrabold">Bangunan</th>
                         <th class="px-3.5 py-2.5 font-extrabold hidden sm:table-cell">Kelompok</th>
@@ -694,15 +739,14 @@
                         <th class="px-5 py-2.5 font-extrabold">Rincian Level</th>
                     </tr>
                 </thead>
-                <tbody id="defModalTbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                <tbody id="defModalTbody" class="divide-y divide-slate-100"></tbody>
             </table>
         </div>
 
-        {{-- Footer Modal --}}
-        <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
             <a id="defModalFullLink"
                href="#"
-               class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+               class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline">
                 <span>Buka Halaman Pertahanan Lengkap</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -711,34 +755,34 @@
 
             <button type="button"
                     onclick="DefenseDetailModal.close()"
-                    class="rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
+                    class="rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
                 Tutup
             </button>
         </div>
-    </div>
-</div>
+    </x-modal>
 
-{{-- MODAL MASUKKAN / PERBARUI MINERAL --}}
-<div id="mineralInputModal"
-     onclick="if(event.target === this) MineralModal.close()"
-     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+    {{-- MODAL 3: MASUKKAN / PERBARUI MINERAL --}}
+    <x-modal id="mineralInputModal" size="max-w-md">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
             <div>
-                <h3 id="mineralModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Masukkan Data Mineral</h3>
-                <p id="mineralModalSub" class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                <h3 id="mineralModalTitle" class="text-base font-extrabold text-slate-900">Masukkan Data Mineral</h3>
+                <p id="mineralModalSub" class="text-xs font-mono text-slate-500 mt-0.5"></p>
             </div>
-            <button type="button" onclick="MineralModal.close()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
-                ✕
+            <button type="button"
+                    onclick="MineralModal.close()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
             </button>
         </div>
 
         <form id="mineralModalForm" method="POST" action="" class="p-5 space-y-4">
             @csrf
-            <div id="mineralModalUpgradeBanner" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-200"></div>
+            <div id="mineralModalUpgradeBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800"></div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">
                     Nominal Mineral Gold / Elixir Baru *
                 </label>
                 <input id="mineralInputGe"
@@ -748,11 +792,11 @@
                        name="war_mineral_ge"
                        placeholder="Contoh: 623700"
                        required
-                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-mono text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">
                     Nominal Dark Elixir Baru (Opsional)
                 </label>
                 <input id="mineralInputDe"
@@ -761,10 +805,10 @@
                        min="0"
                        name="war_mineral_de"
                        placeholder="Contoh: 6400"
-                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
 
-            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
                 <input type="checkbox" name="apply_to_twins" value="1" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                 <span>Terapkan juga ke akun lain dengan bangunan 100% identik</span>
             </label>
@@ -772,7 +816,7 @@
             <div class="pt-2 flex items-center justify-end gap-2">
                 <button type="button"
                         onclick="MineralModal.close()"
-                        class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                        class="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
                     Batal
                 </button>
                 <button type="submit"
@@ -781,14 +825,375 @@
                 </button>
             </div>
         </form>
+    </x-modal>
+
+    {{-- MODAL 4: ESTIMASI MINERAL AKUN KOSONG (PINDAHAN DARI HALAMAN ESTIMASI) --}}
+    <div id="mineralEstimationModal"
+         onclick="if(event.target === this) MineralEstimationModal.close()"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-2.5 sm:p-5">
+        <div class="w-full max-w-6xl max-h-[92vh] flex flex-col rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            {{-- Header Modal --}}
+            <div class="px-5 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+                <div>
+                    <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400 mb-0.5">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                        Kalkulator Referensi Bobot • Cocokkan Bangunan JSON
+                    </div>
+                    <h3 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        Estimasi Mineral Akun yang Belum Diisi
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Membandingkan level Pertahanan, Hero & Pasukan akun yang belum punya data mineral dengan akun referensi pada TH yang sama.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 self-end lg:self-center">
+                    <div class="flex items-center gap-2">
+                        <label for="estModalThSelect" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Town Hall:
+                        </label>
+                        <select id="estModalThSelect"
+                                onchange="MineralEstimationModal.changeTh(this.value)"
+                                class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                            <option value="">Semua Town Hall</option>
+                            @foreach ($availableThs as $th)
+                                <option value="{{ $th }}">Town Hall {{ $th }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <button type="button"
+                            onclick="MineralEstimationModal.close()"
+                            class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body Scrollable --}}
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                {{-- Ringkasan Statistik --}}
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Akun Belum Ada Mineral</div>
+                        <div id="estStatMissing" class="font-mono text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">-</div>
+                        <div class="text-[11px] text-slate-400">Menunggu pengisian nominal</div>
+                    </div>
+
+                    <div class="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5">
+                        <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Siap Diestimasi Otomatis</div>
+                        <div id="estStatReady" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">-</div>
+                        <div class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Sudah JSON & ada referensi TH</div>
+                    </div>
+
+                    <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 p-3.5">
+                        <div class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">100% Identik Referensi</div>
+                        <div id="estStatIdentical" class="font-mono text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 mt-0.5">-</div>
+                        <div class="text-[11px] text-indigo-600/80 dark:text-indigo-400/80">Susunan bangunan kembar persis</div>
+                    </div>
+
+                    <div class="rounded-2xl border border-amber-200/80 dark:border-amber-900/70 bg-amber-50/40 dark:bg-amber-950/20 p-3.5">
+                        <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Bank Data Akun Referensi</div>
+                        <div id="estStatReferences" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-0.5">-</div>
+                        <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80">Akun dengan mineral valid</div>
+                    </div>
+                </div>
+
+                {{-- Bar Filter Tab & Pencarian --}}
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="inline-flex flex-wrap rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-1 gap-1">
+                        <button type="button" onclick="MineralEstimationModal.setStatus('all')" id="est-tab-all"
+                                class="est-modal-tab px-3 py-1.5 text-xs font-extrabold rounded-lg bg-slate-900 dark:bg-indigo-600 text-white cursor-pointer">
+                            Semua (<span id="estTabCountAll">0</span>)
+                        </button>
+                        <button type="button" onclick="MineralEstimationModal.setStatus('ready')" id="est-tab-ready"
+                                class="est-modal-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                            Siap Estimasi (<span id="estTabCountReady">0</span>)
+                        </button>
+                        <button type="button" onclick="MineralEstimationModal.setStatus('identical')" id="est-tab-identical"
+                                class="est-modal-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                            Identik 100% (<span id="estTabCountIdentical">0</span>)
+                        </button>
+                        <button type="button" onclick="MineralEstimationModal.setStatus('no_json')" id="est-tab-no_json"
+                                class="est-modal-tab px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                            Belum JSON (<span id="estTabCountNoJson">0</span>)
+                        </button>
+                    </div>
+
+                    <input type="text"
+                           id="estModalSearchInput"
+                           oninput="MineralEstimationModal.renderRows()"
+                           placeholder="Cari nama atau tag akun..."
+                           class="w-full sm:w-64 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                {{-- Tabel Estimasi Mineral --}}
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+                    <div id="estModalLoading" class="hidden py-14 text-center text-xs text-slate-500 dark:text-slate-400">
+                        <svg class="w-6 h-6 animate-spin text-emerald-600 mx-auto mb-2" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="62.83" stroke-dashoffset="45"></circle>
+                        </svg>
+                        Menghitung estimasi mineral & mencocokkan referensi...
+                    </div>
+
+                    <div id="estModalTableWrap" class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                            <thead class="bg-slate-50 dark:bg-slate-800/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">#</th>
+                                    <th class="px-4 py-3 text-left">Akun</th>
+                                    <th class="px-4 py-3 text-center w-20">TH</th>
+                                    <th class="px-4 py-3 text-left w-60">Status & Catatan</th>
+                                    <th class="px-4 py-3 text-right w-44">Estimasi Mineral</th>
+                                    <th class="px-4 py-3 text-left">Referensi Terdekat</th>
+                                    <th class="px-4 py-3 text-right w-36">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="estModalTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Footer Modal --}}
+            <div class="px-5 py-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end shrink-0">
+                <button type="button"
+                        onclick="MineralEstimationModal.close()"
+                        class="rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
     </div>
-</div>
+
+    {{-- MODAL 5 (SUB-MODAL z-[60]): SIMPAN ESTIMASI / INPUT MINERAL DARI ESTIMASI --}}
+    <div id="applyEstimateModal"
+         onclick="if(event.target === this) ApplyEstimateModal.close()"
+         class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 id="estSaveModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Simpan Estimasi Mineral</h3>
+                    <p id="estSaveModalSub" class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="ApplyEstimateModal.close()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <form id="estSaveModalForm" method="POST" action="" class="p-5 space-y-4">
+                @csrf
+                <div id="estSaveModalHint" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 p-3 text-xs text-emerald-800 dark:text-emerald-200">
+                    Angka di bawah sudah terisi otomatis berdasarkan akun referensi terdekat. Anda dapat langsung menyimpan atau menyesuaikannya sedikit.
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Nominal Mineral Gold / Elixir *
+                    </label>
+                    <input id="estSaveInputGe"
+                           type="number"
+                           step="1"
+                           min="0"
+                           name="war_mineral_ge"
+                           placeholder="Contoh: 623700"
+                           required
+                           class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-mono text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Nominal Dark Elixir (Opsional)
+                    </label>
+                    <input id="estSaveInputDe"
+                           type="number"
+                           step="1"
+                           min="0"
+                           name="war_mineral_de"
+                           placeholder="Contoh: 6400"
+                           class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input type="checkbox" name="apply_to_twins" value="1" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span>Terapkan juga ke akun lain dengan bangunan 100% identik</span>
+                </label>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button"
+                            onclick="ApplyEstimateModal.close()"
+                            class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold shadow-xs cursor-pointer">
+                        Simpan ke Akun
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- MODAL 6 (SUB-MODAL z-[60]): RINCIAN SELISIH BANGUNAN TARGET VS REFERENSI --}}
+    <div id="refCompareModal"
+         onclick="if(event.target === this) RefCompareModal.close()"
+         class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-3 sm:p-5">
+        <div class="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h3 id="refCompTitle" class="text-base font-extrabold text-slate-900 dark:text-white">
+                        Perbandingan Bangunan vs Referensi
+                    </h3>
+                    <p id="refCompSub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="RefCompareModal.close()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="px-5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 shrink-0">
+                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input id="refCompOnlyDiff" type="checkbox" checked onchange="RefCompareModal.renderRows()" class="rounded border-slate-300 text-indigo-600">
+                    <span>Hanya tampilkan item yang berbeda</span>
+                </label>
+                <span id="refCompBadge" class="font-mono text-xs font-extrabold text-amber-600 dark:text-amber-400"></span>
+            </div>
+
+            <div class="flex-1 overflow-y-auto">
+                <div id="refCompLoading" class="hidden py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+                    Memuat detail bangunan kedua akun...
+                </div>
+
+                <table id="refCompTable" class="hidden w-full text-left border-collapse text-xs">
+                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <tr>
+                            <th class="px-4 py-2.5 font-extrabold">Bangunan / Item</th>
+                            <th id="refCompColTarget" class="px-4 py-2.5 font-extrabold text-indigo-600 dark:text-indigo-400">Akun Target</th>
+                            <th id="refCompColRef" class="px-4 py-2.5 font-extrabold text-amber-600 dark:text-amber-400">Akun Referensi</th>
+                            <th class="px-4 py-2.5 font-extrabold text-right">Selisih</th>
+                        </tr>
+                    </thead>
+                    <tbody id="refCompTbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex justify-end shrink-0">
+                <button type="button" onclick="RefCompareModal.close()" class="rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white px-4 py-2 text-xs font-bold cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+@endpush
 
 @push('scripts')
 <script>
+function showAppModal(modalId) {
+    if (typeof window.openModal === 'function') {
+        window.openModal(modalId);
+        return;
+    }
+    const modal = document.getElementById(modalId);
+    const panel = modal?.querySelector('[data-modal-panel="true"]');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => {
+        modal.classList.remove('opacity-0');
+        modal.classList.add('opacity-100');
+        if (panel) {
+            panel.classList.remove('opacity-0', 'scale-95', 'translate-y-3');
+            panel.classList.add('opacity-100', 'scale-100', 'translate-y-0');
+        }
+    });
+    document.body.classList.add('overflow-hidden');
+}
+
+function hideAppModal(modalId) {
+    if (typeof window.closeModal === 'function') {
+        window.closeModal(modalId);
+        return;
+    }
+    const modal = document.getElementById(modalId);
+    const panel = modal?.querySelector('[data-modal-panel="true"]');
+    if (!modal) return;
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    if (panel) {
+        panel.classList.remove('opacity-100', 'scale-100', 'translate-y-0');
+        panel.classList.add('opacity-0', 'scale-95', 'translate-y-3');
+    }
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    }, 200);
+}
+
+const MatrixFilter = {
+    abortController: null,
+
+    async apply() {
+        const form = document.getElementById('matrixFilterForm');
+        const wrapper = document.getElementById('matrixTableWrapper');
+        const catSelect = document.getElementById('matrixCatSelect');
+        const onlyDiffCb = document.getElementById('matrixOnlyDiffCheckbox');
+        if (!form || !wrapper || !catSelect || !onlyDiffCb) return;
+
+        const catVal = catSelect.value;
+        const onlyDiffVal = onlyDiffCb.checked ? '1' : '0';
+
+        const url = new URL(form.action, window.location.origin);
+        const thVal = form.querySelector('input[name="th"]')?.value;
+        const scopeVal = form.querySelector('input[name="scope"]')?.value;
+
+        if (thVal) url.searchParams.set('th', thVal);
+        if (scopeVal) url.searchParams.set('scope', scopeVal);
+        url.searchParams.set('cat', catVal);
+        url.searchParams.set('only_diff', onlyDiffVal);
+
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', url.toString());
+        }
+        document.querySelectorAll('form input[name="cat"]').forEach(el => el.value = catVal);
+        document.querySelectorAll('form input[name="only_diff"]').forEach(el => el.value = onlyDiffVal);
+
+        if (this.abortController) this.abortController.abort();
+        this.abortController = new AbortController();
+
+        wrapper.classList.add('opacity-50', 'pointer-events-none');
+
+        try {
+            const res = await fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: this.abortController.signal,
+            });
+            if (!res.ok) throw new Error('Gagal memuat filter tabel.');
+
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const nextWrapper = doc.getElementById('matrixTableWrapper');
+
+            if (nextWrapper) {
+                wrapper.innerHTML = nextWrapper.innerHTML;
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                form.submit();
+            }
+        } finally {
+            wrapper.classList.remove('opacity-50', 'pointer-events-none');
+        }
+    }
+};
+
 const TwoAccountsModal = {
+    modalId: 'twoAccountsCompareModal',
     endpoint: @js($compareEndpointUrl),
-    selected: [], // [{id, name}]
+    selected: [],
     lastPayload: null,
 
     toggleSelect(id, name) {
@@ -890,10 +1295,7 @@ const TwoAccountsModal = {
         if (selA) selA.value = String(idA);
         if (selB) selB.value = String(idB);
 
-        const modal = document.getElementById('twoAccountsCompareModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-
+        showAppModal(this.modalId);
         this.fetchComparison();
     },
 
@@ -909,9 +1311,7 @@ const TwoAccountsModal = {
     },
 
     close() {
-        const modal = document.getElementById('twoAccountsCompareModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        hideAppModal(this.modalId);
     },
 
     async fetchComparison() {
@@ -986,8 +1386,8 @@ const TwoAccountsModal = {
             diff.ge === null
                 ? 'text-slate-400'
                 : (diff.ge === 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : (diff.ge > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'))
+                    ? 'text-emerald-600'
+                    : (diff.ge > 0 ? 'text-indigo-600' : 'text-rose-600'))
         );
 
         const deDiffEl = document.getElementById('twoCompDeDiff');
@@ -1010,14 +1410,12 @@ const TwoAccountsModal = {
         catGrid.innerHTML = (data.category_stats || []).map(cs => {
             const delta = cs.score_a - cs.score_b;
             const deltaText = delta === 0 ? 'Sama (0)' : (delta > 0 ? `A +${delta}` : `B +${Math.abs(delta)}`);
-            const deltaColor = delta === 0
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-amber-600 dark:text-amber-400';
+            const deltaColor = delta === 0 ? 'text-emerald-600' : 'text-amber-600';
 
             return `
-                <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 text-center">
-                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">${this.escapeHtml(cs.category)}</div>
-                    <div class="font-mono text-xs font-extrabold text-slate-900 dark:text-white mt-0.5">
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center">
+                    <div class="text-[10px] font-bold text-slate-500 truncate">${this.escapeHtml(cs.category)}</div>
+                    <div class="font-mono text-xs font-extrabold text-slate-900 mt-0.5">
                         ${cs.score_a} <span class="text-slate-400 font-normal">vs</span> ${cs.score_b}
                     </div>
                     <div class="font-mono text-[10px] font-extrabold ${deltaColor} mt-0.5">${deltaText}</div>
@@ -1045,7 +1443,7 @@ const TwoAccountsModal = {
         if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="4" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                    <td colspan="4" class="px-4 py-8 text-center text-slate-500">
                         Tidak ada item bangunan yang cocok dengan filter ini.
                     </td>
                 </tr>
@@ -1055,34 +1453,34 @@ const TwoAccountsModal = {
 
         tbody.innerHTML = filtered.map(r => {
             const rowBg = r.is_diff
-                ? 'bg-amber-50/35 dark:bg-amber-950/15 hover:bg-amber-50/70 dark:hover:bg-amber-950/25'
-                : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40';
+                ? 'bg-amber-50/35 hover:bg-amber-50/70'
+                : 'hover:bg-slate-50/70';
 
             const classA = !r.a.exists
                 ? 'text-slate-400 italic'
                 : (r.status === 'a_higher'
-                    ? 'font-extrabold text-emerald-600 dark:text-emerald-400'
-                    : (r.is_diff ? 'font-bold text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'));
+                    ? 'font-extrabold text-emerald-600'
+                    : (r.is_diff ? 'font-bold text-slate-800' : 'text-slate-600'));
 
             const classB = !r.b.exists
                 ? 'text-slate-400 italic'
                 : (r.status === 'b_higher'
-                    ? 'font-extrabold text-emerald-600 dark:text-emerald-400'
-                    : (r.is_diff ? 'font-bold text-slate-800 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'));
+                    ? 'font-extrabold text-emerald-600'
+                    : (r.is_diff ? 'font-bold text-slate-800' : 'text-slate-600'));
 
             const badgeClass = !r.is_diff
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                ? 'bg-slate-100 text-slate-500'
                 : (r.status === 'a_higher'
-                    ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'
+                    ? 'bg-indigo-100 text-indigo-700'
                     : (r.status === 'b_higher'
-                        ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                        : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'));
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-700'));
 
             return `
                 <tr class="${rowBg} transition">
                     <td class="px-4 py-2.5">
-                        <div class="font-bold text-slate-900 dark:text-white">${this.escapeHtml(r.name)}</div>
-                        <span class="inline-block mt-0.5 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                        <div class="font-bold text-slate-900">${this.escapeHtml(r.name)}</div>
+                        <span class="inline-block mt-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
                             ${this.escapeHtml(r.sub_group_name)}
                         </span>
                     </td>
@@ -1108,6 +1506,7 @@ const TwoAccountsModal = {
 };
 
 const DefenseDetailModal = {
+    modalId: 'defenseDetailModal',
     cache: {},
     currentAccountId: null,
 
@@ -1127,9 +1526,7 @@ const DefenseDetailModal = {
             : meta.mineral_ge;
         document.getElementById('defModalFullLink').href = meta.show_url;
 
-        const modal = document.getElementById('defenseDetailModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        showAppModal(this.modalId);
 
         if (this.cache[this.currentAccountId]) {
             this.populateGroupOptions(this.cache[this.currentAccountId]);
@@ -1174,9 +1571,7 @@ const DefenseDetailModal = {
     },
 
     close() {
-        const modal = document.getElementById('defenseDetailModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        hideAppModal(this.modalId);
     },
 
     populateGroupOptions(data) {
@@ -1234,17 +1629,17 @@ const DefenseDetailModal = {
         if (table) table.classList.remove('hidden');
 
         tbody.innerHTML = filtered.map(item => `
-            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                <td class="px-5 py-2.5 font-bold text-slate-900 dark:text-white">${this.escapeHtml(item.name)}</td>
+            <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-2.5 font-bold text-slate-900">${this.escapeHtml(item.name)}</td>
                 <td class="px-3.5 py-2.5 hidden sm:table-cell">
-                    <span class="inline-block rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    <span class="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                         ${this.escapeHtml(item.group)}
                     </span>
                 </td>
-                <td class="px-3.5 py-2.5 text-center font-mono font-bold text-slate-600 dark:text-slate-300">
+                <td class="px-3.5 py-2.5 text-center font-mono font-bold text-slate-600">
                     ${item.count}x
                 </td>
-                <td class="px-5 py-2.5 font-mono font-extrabold text-indigo-600 dark:text-indigo-400">
+                <td class="px-5 py-2.5 font-mono font-extrabold text-indigo-600">
                     ${this.escapeHtml(item.levels_text)}
                 </td>
             </tr>
@@ -1261,8 +1656,9 @@ const DefenseDetailModal = {
 };
 
 const MineralModal = {
+    modalId: 'mineralInputModal',
+
     open(accountId, name, tag, ge, de, upgradeNote) {
-        const modal = document.getElementById('mineralInputModal');
         const form = document.getElementById('mineralModalForm');
         const title = document.getElementById('mineralModalTitle');
         const sub = document.getElementById('mineralModalSub');
@@ -1283,22 +1679,442 @@ const MineralModal = {
             banner.classList.add('hidden');
         }
 
+        showAppModal(this.modalId);
+        setTimeout(() => inputGe.focus(), 100);
+    },
+
+    close() {
+        hideAppModal(this.modalId);
+    }
+};
+
+const MineralEstimationModal = {
+    modalId: 'mineralEstimationModal',
+    endpoint: @js($estimationEndpointUrl),
+    cache: {},
+    currentTh: '',
+    currentStatus: 'all',
+    currentPayload: null,
+
+    open(initialTh = null) {
+        const modal = document.getElementById(this.modalId);
+        const thSelect = document.getElementById('estModalThSelect');
+        if (!modal) return;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+
+        if (initialTh !== null && thSelect) {
+            thSelect.value = String(initialTh);
+        }
+        this.currentTh = thSelect ? thSelect.value : '';
+        this.loadData(this.currentTh);
+    },
+
+    close() {
+        const modal = document.getElementById(this.modalId);
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    },
+
+    changeTh(thVal) {
+        this.currentTh = String(thVal ?? '');
+        this.loadData(this.currentTh);
+    },
+
+    async loadData(thVal = '') {
+        const key = thVal || 'all';
+        if (this.cache[key]) {
+            this.applyPayload(this.cache[key]);
+            return;
+        }
+
+        const loading = document.getElementById('estModalLoading');
+        const tableWrap = document.getElementById('estModalTableWrap');
+        if (tableWrap) tableWrap.classList.add('hidden');
+        if (loading) loading.classList.remove('hidden');
+
+        try {
+            const url = new URL(this.endpoint, window.location.origin);
+            if (thVal) url.searchParams.set('th', thVal);
+
+            const res = await fetch(url.toString(), {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal memuat estimasi mineral.');
+            }
+
+            this.cache[key] = data;
+            this.applyPayload(data);
+        } catch (err) {
+            alert(err.message || 'Gagal memuat data estimasi mineral.');
+        } finally {
+            if (loading) loading.classList.add('hidden');
+            if (tableWrap) tableWrap.classList.remove('hidden');
+        }
+    },
+
+    applyPayload(data) {
+        this.currentPayload = data;
+
+        const stats = data.stats || {};
+        document.getElementById('estStatMissing').textContent = stats.total_missing ?? 0;
+        document.getElementById('estStatReady').textContent = stats.ready_estimated ?? 0;
+        document.getElementById('estStatIdentical').textContent = stats.identical_count ?? 0;
+        document.getElementById('estStatReferences').textContent = stats.total_references ?? 0;
+
+        const counts = data.counts || {};
+        document.getElementById('estTabCountAll').textContent = counts.all ?? 0;
+        document.getElementById('estTabCountReady').textContent = counts.ready ?? 0;
+        document.getElementById('estTabCountIdentical').textContent = counts.identical ?? 0;
+        document.getElementById('estTabCountNoJson').textContent = counts.no_json ?? 0;
+
+        this.renderRows();
+    },
+
+    setStatus(status) {
+        this.currentStatus = status;
+        document.querySelectorAll('.est-modal-tab').forEach(btn => {
+            btn.classList.remove('bg-slate-900', 'dark:bg-indigo-600', 'text-white', 'font-extrabold');
+            btn.classList.add('text-slate-600', 'dark:text-slate-300', 'font-bold');
+        });
+        const activeBtn = document.getElementById('est-tab-' + status);
+        if (activeBtn) {
+            activeBtn.classList.add('bg-slate-900', 'dark:bg-indigo-600', 'text-white', 'font-extrabold');
+            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'font-bold');
+        }
+        this.renderRows();
+    },
+
+    renderRows() {
+        const tbody = document.getElementById('estModalTableBody');
+        if (!tbody || !this.currentPayload) return;
+
+        const allRows = this.currentPayload.estimations || [];
+        const keyword = (document.getElementById('estModalSearchInput')?.value || '').toLowerCase().trim();
+
+        const filtered = allRows.filter(est => {
+            if (this.currentStatus === 'ready' && !est.can_estimate) return false;
+            if (this.currentStatus === 'identical' && !est.is_identical_match) return false;
+            if (this.currentStatus === 'no_json' && est.has_json) return false;
+
+            if (keyword !== '') {
+                const hay = `${est.account.name || ''} ${est.account.tag || ''}`.toLowerCase();
+                if (!hay.includes(keyword)) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="px-6 py-12 text-center">
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white">
+                            Tidak Ada Akun pada Filter Ini
+                        </div>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            Semua akun pada filter ini sudah memiliki data mineral, atau coba ubah filter Town Hall / tab status.
+                        </p>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const toneMap = {
+            emerald: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+            indigo:  'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+            amber:   'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+            slate:   'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+        };
+
+        tbody.innerHTML = filtered.map((est, idx) => {
+            const acc = est.account;
+            const badgeCls = toneMap[est.confidence_tone] || toneMap.slate;
+
+            const warBadge = acc.is_war_roster
+                ? `<span class="rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 text-[10px] font-extrabold">War</span>`
+                : '';
+
+            const scoreHtml = est.has_json
+                ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Def: <strong class="text-slate-700 dark:text-slate-300">${est.def_score}</strong> •
+                        Hero: <strong class="text-slate-700 dark:text-slate-300">${est.hero_score}</strong>
+                   </div>`
+                : '';
+
+            const estimateHtml = est.can_estimate
+                ? `<div class="text-base font-extrabold text-amber-600 dark:text-amber-400">± ${this.esc(est.estimated_ge_fmt)}</div>
+                   ${est.estimated_de_fmt ? `<div class="text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5">DE: ± ${this.esc(est.estimated_de_fmt)}</div>` : ''}
+                   ${est.range_text ? `<div class="text-[10px] text-slate-400 mt-1">${this.esc(est.range_text)}</div>` : ''}`
+                : `<span class="text-xs text-slate-400">-</span>`;
+
+            const refsHtml = (est.references && est.references.length > 0)
+                ? `<div class="space-y-1.5">
+                    ${est.references.map((r, rIdx) => {
+                        const simCls = r.is_weight_identical
+                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300';
+                        const diffLine = (!r.is_weight_identical && r.diff_highlights && r.diff_highlights.length > 0)
+                            ? `<div class="text-[10px] text-slate-400 truncate max-w-xs">Beda: ${this.esc(r.diff_highlights.join(', '))}</div>`
+                            : '';
+
+                        return `
+                            <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-2.5 py-1.5 text-xs">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono text-[10px] font-extrabold text-slate-400">#${rIdx + 1}</span>
+                                        <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${this.esc(r.name)}</span>
+                                        <span class="rounded px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${simCls}">${r.similarity}%</span>
+                                    </div>
+                                    ${diffLine}
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="font-mono text-xs font-extrabold text-amber-600 dark:text-amber-400">${this.esc(r.mineral_ge_fmt)}</span>
+                                    <button type="button"
+                                            onclick="RefCompareModal.open(${acc.id}, ${r.id})"
+                                            class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 px-2 py-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 transition cursor-pointer">
+                                        Selisih
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                   </div>`
+                : `<span class="text-xs text-slate-400">Tidak ada referensi</span>`;
+
+            const safeNameAttr = this.esc(acc.name);
+            const safeTagAttr = this.esc(acc.tag);
+
+            const actionBtn = est.can_estimate
+                ? `<button type="button"
+                           data-acc-id="${acc.id}"
+                           data-acc-name="${safeNameAttr}"
+                           data-acc-tag="${safeTagAttr}"
+                           data-est-ge="${est.estimated_ge ?? ''}"
+                           data-est-de="${est.estimated_de ?? ''}"
+                           data-from-est="1"
+                           onclick="ApplyEstimateModal.openFromBtn(this)"
+                           class="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 text-xs font-extrabold shadow-xs transition cursor-pointer">
+                       Simpan Estimasi
+                   </button>`
+                : `<button type="button"
+                           data-acc-id="${acc.id}"
+                           data-acc-name="${safeNameAttr}"
+                           data-acc-tag="${safeTagAttr}"
+                           data-est-ge=""
+                           data-est-de=""
+                           data-from-est="0"
+                           onclick="ApplyEstimateModal.openFromBtn(this)"
+                           class="inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-3 text-xs font-extrabold shadow-xs transition cursor-pointer">
+                       + Input Manual
+                   </button>`;
+
+            return `
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="px-4 py-3 text-center font-mono text-xs font-bold text-slate-400 align-top">${idx + 1}</td>
+                    <td class="px-4 py-3 align-top">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-extrabold text-slate-900 dark:text-white">${this.esc(acc.name)}</span>
+                            ${warBadge}
+                        </div>
+                        <div class="font-mono text-[11px] text-slate-400 mt-0.5">${this.esc(acc.tag)}</div>
+                        ${scoreHtml}
+                    </td>
+                    <td class="px-4 py-3 text-center align-top">
+                        <span class="inline-block rounded-md bg-indigo-600 text-white px-2 py-0.5 font-mono text-xs font-extrabold">
+                            TH ${acc.th ?? '-'}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 align-top">
+                        <span class="inline-block rounded-lg border px-2 py-0.5 text-[11px] font-extrabold ${badgeCls}">
+                            ${this.esc(est.confidence_label)}
+                        </span>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            ${this.esc(est.direction_note)}
+                        </p>
+                    </td>
+                    <td class="px-4 py-3 text-right align-top font-mono">${estimateHtml}</td>
+                    <td class="px-4 py-3 align-top">${refsHtml}</td>
+                    <td class="px-4 py-3 text-right align-top">${actionBtn}</td>
+                </tr>
+            `;
+        }).join('');
+    },
+
+    esc(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>')
+            .replace(/"/g, '"');
+    }
+};
+
+const ApplyEstimateModal = {
+    openFromBtn(btn) {
+        this.open(
+            btn.getAttribute('data-acc-id'),
+            btn.getAttribute('data-acc-name'),
+            btn.getAttribute('data-acc-tag'),
+            btn.getAttribute('data-est-ge'),
+            btn.getAttribute('data-est-de'),
+            btn.getAttribute('data-from-est') === '1'
+        );
+    },
+
+    open(accountId, name, tag, estGe, estDe, isFromEstimate) {
+        const modal = document.getElementById('applyEstimateModal');
+        const form = document.getElementById('estSaveModalForm');
+        const title = document.getElementById('estSaveModalTitle');
+        const sub = document.getElementById('estSaveModalSub');
+        const hint = document.getElementById('estSaveModalHint');
+        const inputGe = document.getElementById('estSaveInputGe');
+        const inputDe = document.getElementById('estSaveInputDe');
+
+        form.action = `/accounts/${accountId}/update-mineral`;
+        title.textContent = isFromEstimate ? 'Simpan Estimasi Mineral' : 'Input Mineral Akun';
+        sub.textContent = `${name} (${tag})`;
+        inputGe.value = estGe || '';
+        inputDe.value = estDe || '';
+
+        if (isFromEstimate) {
+            hint.classList.remove('hidden');
+        } else {
+            hint.classList.add('hidden');
+        }
+
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         setTimeout(() => inputGe.focus(), 50);
     },
+
     close() {
-        const modal = document.getElementById('mineralInputModal');
+        const modal = document.getElementById('applyEstimateModal');
+        if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
     }
 };
 
+const RefCompareModal = {
+    endpoint: @js($estimationCompareUrl),
+    payload: null,
+
+    async open(targetId, refId) {
+        const modal = document.getElementById('refCompareModal');
+        const loading = document.getElementById('refCompLoading');
+        const table = document.getElementById('refCompTable');
+
+        table.classList.add('hidden');
+        loading.classList.remove('hidden');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        try {
+            const url = `${this.endpoint}?target_id=${encodeURIComponent(targetId)}&ref_id=${encodeURIComponent(refId)}`;
+            const res = await fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error('Gagal memuat perbandingan.');
+
+            this.payload = data;
+            document.getElementById('refCompTitle').textContent = `${data.target.name} vs ${data.reference.name}`;
+            document.getElementById('refCompSub').textContent = `TH ${data.target.th} • Skor Pertahanan: ${data.target.def_score} vs ${data.reference.def_score}`;
+            document.getElementById('refCompBadge').textContent = `Mineral Ref: ${data.reference.mineral_ge}`;
+            document.getElementById('refCompColTarget').textContent = `Target: ${data.target.name}`;
+            document.getElementById('refCompColRef').textContent = `Ref: ${data.reference.name}`;
+
+            this.renderRows();
+            table.classList.remove('hidden');
+        } catch (e) {
+            alert(e.message || 'Gagal mengambil data.');
+            this.close();
+        } finally {
+            loading.classList.add('hidden');
+        }
+    },
+
+    renderRows() {
+        if (!this.payload) return;
+        const onlyDiff = document.getElementById('refCompOnlyDiff').checked;
+        const tbody = document.getElementById('refCompTbody');
+
+        const rows = this.payload.rows.filter(r => !onlyDiff || r.is_diff);
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">Semua bangunan kedua akun identik!</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+            <tr class="${r.is_diff ? 'bg-amber-50/35 dark:bg-amber-950/15' : ''}">
+                <td class="px-4 py-2.5">
+                    <div class="font-bold text-slate-900 dark:text-white">${this.esc(r.name)}</div>
+                    <span class="text-[10px] text-slate-400">${this.esc(r.sub_group)}</span>
+                </td>
+                <td class="px-4 py-2.5 font-mono ${r.status === 'target_higher' ? 'font-extrabold text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}">
+                    ${this.esc(r.target_txt)}
+                </td>
+                <td class="px-4 py-2.5 font-mono ${r.status === 'ref_higher' ? 'font-extrabold text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}">
+                    ${this.esc(r.ref_txt)}
+                </td>
+                <td class="px-4 py-2.5 text-right font-mono text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
+                    ${this.esc(r.diff_text)}
+                </td>
+            </tr>
+        `).join('');
+    },
+
+    close() {
+        const modal = document.getElementById('refCompareModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    },
+
+    esc(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>')
+            .replace(/"/g, '"');
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('open_estimation') === '1') {
+        const thParam = params.get('th') || '';
+        MineralEstimationModal.open(thParam);
+    }
+});
+
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        TwoAccountsModal.close();
-        DefenseDetailModal.close();
-        MineralModal.close();
+    if (e.key !== 'Escape') return;
+
+    const applyModal = document.getElementById('applyEstimateModal');
+    const refModal = document.getElementById('refCompareModal');
+    const estModal = document.getElementById('mineralEstimationModal');
+
+    if (applyModal && !applyModal.classList.contains('hidden')) {
+        ApplyEstimateModal.close();
+        return;
+    }
+    if (refModal && !refModal.classList.contains('hidden')) {
+        RefCompareModal.close();
+        return;
+    }
+    if (estModal && !estModal.classList.contains('hidden')) {
+        MineralEstimationModal.close();
     }
 });
 </script>

@@ -226,6 +226,7 @@ class MineralComparisonController extends Controller
             ->get();
 
         $needsUpdateTotal = CocAccount::where('needs_mineral_update', true)->count();
+        $missingMineralTotal = CocAccount::whereNull('war_mineral_ge')->count();
 
         // Daftar semua akun untuk dropdown perbandingan 2 akun (1 vs 1)
         $allAccountsForCompare = CocAccount::orderByDesc('town_hall_level')
@@ -244,6 +245,7 @@ class MineralComparisonController extends Controller
             'matrixRows'            => $matrixRows,
             'mineralLogs'           => $mineralLogs,
             'needsUpdateTotal'      => $needsUpdateTotal,
+            'missingMineralTotal'   => $missingMineralTotal,
             'allAccountsForCompare' => $allAccountsForCompare,
         ]);
     }
