@@ -55,7 +55,7 @@
             </div>
         </div>
 
-        {{-- Baris 2: Control Bar Khusus Filter (Town Hall & Scope Akun) --}}
+        {{-- Baris 2: Control Bar Khusus Filter (Town Hall, Pencarian Nama & Scope Akun) --}}
         <form method="GET"
               action="{{ route('mineral-comparison.index') }}"
               class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:px-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
@@ -63,28 +63,60 @@
             <input type="hidden" name="only_diff" value="{{ $onlyDiff ? '1' : '0' }}">
             <input type="hidden" name="scope" id="headerScopeInput" value="{{ $scope }}">
 
-            {{-- Kiri: Pemilih Town Hall --}}
-            <div class="flex items-center gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1 hidden md:inline">
-                    Filter TH:
-                </span>
-                @if ($availableThs->isNotEmpty())
-                    <div class="relative w-full sm:w-auto">
-                        <select name="th"
-                                aria-label="Pilih Town Hall"
-                                onchange="this.form.submit()"
-                                class="h-9 w-full sm:w-44 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-3 pr-8 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-                            @foreach ($availableThs as $th)
-                                <option value="{{ $th }}" @selected((int) $selectedTh === (int) $th)>
-                                    Town Hall {{ $th }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                        </svg>
+            {{-- Kiri: Pemilih Town Hall & Pencarian Nama Akun --}}
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1 hidden md:inline">
+                        Filter:
+                    </span>
+                    @if ($availableThs->isNotEmpty())
+                        <div class="relative w-full sm:w-auto">
+                            <select name="th"
+                                    aria-label="Pilih Town Hall"
+                                    onchange="this.form.submit()"
+                                    class="h-9 w-full sm:w-40 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-3 pr-8 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                @foreach ($availableThs as $th)
+                                    <option value="{{ $th }}" @selected((int) $selectedTh === (int) $th)>
+                                        Town Hall {{ $th }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Input Pencarian Nama / Tag Akun (Real-time) --}}
+                <div class="relative w-full sm:w-64 md:w-72">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input id="accountSearchInput"
+                           type="text"
+                           autocomplete="off"
+                           oninput="AccountSearch.apply()"
+                           onkeydown="if(event.key==='Enter'){ event.preventDefault(); } else if(event.key==='Escape'){ AccountSearch.clear(); }"
+                           placeholder="Cari nama atau #tag akun..."
+                           class="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-9 pr-16 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+
+                    <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        <span id="accountSearchCount"
+                              class="hidden rounded-md bg-indigo-50 dark:bg-indigo-950 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300">
+                            0
+                        </span>
+                        <button id="accountSearchClearBtn"
+                                type="button"
+                                onclick="AccountSearch.clear()"
+                                title="Hapus pencarian"
+                                class="hidden p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
                     </div>
-                @endif
+                </div>
             </div>
 
             {{-- Kanan: Segmented Tabs untuk Scope Akun (1-Klik Tanpa Buka Dropdown) --}}
@@ -132,7 +164,7 @@
         </div>
     @else
         {{-- BAGIAN 1: RINGKASAN SEMUA AKUN DI TH TERPILIH --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div id="accountCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             @foreach ($accountCards as $card)
                 @php
                     $acc = $card['account'];
@@ -140,6 +172,8 @@
                     $defApiUrl = route('mineral-comparison.account-defenses', $acc->id);
                 @endphp
                 <div data-compare-card-id="{{ $acc->id }}"
+                     data-acc-name="{{ mb_strtolower($acc->name) }}"
+                     data-acc-tag="{{ mb_strtolower($acc->tag) }}"
                      class="rounded-2xl border {{ $acc->needs_mineral_update ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200/80 dark:border-slate-800' }} bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-xs transition">
                     <div class="space-y-3">
                         {{-- Baris Nama, Rank & Toggle Ikut War --}}
@@ -273,6 +307,21 @@
             @endforeach
         </div>
 
+        {{-- Pesan Kosong Saat Pencarian Nama Tidak Cocok --}}
+        <div id="accountCardsSearchEmpty" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-6 py-10 text-center">
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white">
+                Akun "<span id="accountSearchEmptyQuery" class="text-indigo-600 dark:text-indigo-400"></span>" tidak ditemukan pada TH {{ $selectedTh }}
+            </p>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Periksa ejaan nama/tag atau ganti filter Town Hall di atas.
+            </p>
+            <button type="button"
+                    onclick="AccountSearch.clear()"
+                    class="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                Reset Pencarian
+            </button>
+        </div>
+
         {{-- BAGIAN 2: MATRIKS RINCIAN SEMUA AKUN DI TH TERPILIH --}}
         <div id="matrixComparisonSection" class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -328,7 +377,7 @@
                                 Bangunan / Item
                             </th>
                             @foreach ($accounts as $idx => $acc)
-                                <th class="px-3.5 py-3 min-w-[145px]">
+                                <th data-matrix-acc-id="{{ $acc->id }}" class="px-3.5 py-3 min-w-[145px]">
                                     <div class="font-extrabold text-slate-900 dark:text-white">
                                         #{{ $idx + 1 }} {{ $acc->name }}
                                     </div>
@@ -360,7 +409,8 @@
                                         $isHighest = $cell['has_json'] && $mRow['is_diff'] && $cell['score'] === $mRow['max_score'];
                                         $isLowest = $cell['has_json'] && $mRow['is_diff'] && $cell['score'] === $mRow['min_score'];
                                     @endphp
-                                    <td class="px-3.5 py-2.5 font-mono
+                                    <td data-matrix-acc-id="{{ $acc->id }}"
+                                        class="px-3.5 py-2.5 font-mono
                                         {{ !$cell['has_json']
                                             ? 'text-slate-400 italic'
                                             : ($isHighest
@@ -415,7 +465,9 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach ($mineralLogs as $log)
-                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                            <tr data-log-acc-name="{{ mb_strtolower($log->account?->name ?? '') }}"
+                                data-log-acc-tag="{{ mb_strtolower($log->account?->tag ?? '') }}"
+                                class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
                                 <td class="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
                                     {{ $log->created_at->format('d M Y H:i') }}
                                 </td>
@@ -444,6 +496,11 @@
                                 </td>
                             </tr>
                         @endforeach
+                        <tr id="mineralLogsSearchEmpty" class="hidden">
+                            <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                Tidak ada riwayat perubahan mineral untuk akun yang dicari.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -1133,6 +1190,84 @@ function hideAppModal(modalId) {
     }, 200);
 }
 
+const AccountSearch = {
+    apply() {
+        const input = document.getElementById('accountSearchInput');
+        const clearBtn = document.getElementById('accountSearchClearBtn');
+        const countBadge = document.getElementById('accountSearchCount');
+        if (!input) return;
+
+        const rawQuery = input.value.trim();
+        const query = rawQuery.toLowerCase();
+        const isSearching = query.length > 0;
+
+        if (clearBtn) clearBtn.classList.toggle('hidden', !isSearching);
+        if (countBadge) countBadge.classList.toggle('hidden', !isSearching);
+
+        // 1. Filter Kartu Akun
+        const cards = document.querySelectorAll('[data-compare-card-id]');
+        const matchedIds = new Set();
+
+        cards.forEach(card => {
+            const id = card.getAttribute('data-compare-card-id');
+            const name = card.getAttribute('data-acc-name') || '';
+            const tag = card.getAttribute('data-acc-tag') || '';
+            const isMatch = !isSearching || name.includes(query) || tag.includes(query);
+
+            card.classList.toggle('hidden', !isMatch);
+            if (isMatch && id) {
+                matchedIds.add(id);
+            }
+        });
+
+        if (countBadge && isSearching) {
+            countBadge.textContent = `${matchedIds.size}/${cards.length}`;
+        }
+
+        const cardsEmpty = document.getElementById('accountCardsSearchEmpty');
+        const emptyQuerySpan = document.getElementById('accountSearchEmptyQuery');
+        if (cardsEmpty) {
+            if (emptyQuerySpan) emptyQuerySpan.textContent = rawQuery;
+            cardsEmpty.classList.toggle('hidden', cards.length === 0 || matchedIds.size > 0);
+        }
+
+        // 2. Filter Kolom Akun pada Matriks Bangunan
+        const matrixSection = document.getElementById('matrixComparisonSection');
+        if (matrixSection) {
+            matrixSection.classList.toggle('hidden', cards.length > 0 && matchedIds.size === 0);
+            matrixSection.querySelectorAll('[data-matrix-acc-id]').forEach(cell => {
+                const colAccId = cell.getAttribute('data-matrix-acc-id');
+                cell.classList.toggle('hidden', isSearching && !matchedIds.has(colAccId));
+            });
+        }
+
+        // 3. Filter Baris Riwayat Perubahan Mineral
+        const logRows = document.querySelectorAll('[data-log-acc-name]');
+        let visibleLogs = 0;
+        logRows.forEach(row => {
+            const logName = row.getAttribute('data-log-acc-name') || '';
+            const logTag = row.getAttribute('data-log-acc-tag') || '';
+            const isMatch = !isSearching || logName.includes(query) || logTag.includes(query);
+
+            row.classList.toggle('hidden', !isMatch);
+            if (isMatch) visibleLogs++;
+        });
+
+        const logsEmptyRow = document.getElementById('mineralLogsSearchEmpty');
+        if (logsEmptyRow) {
+            logsEmptyRow.classList.toggle('hidden', logRows.length === 0 || visibleLogs > 0);
+        }
+    },
+
+    clear() {
+        const input = document.getElementById('accountSearchInput');
+        if (!input) return;
+        input.value = '';
+        this.apply();
+        input.focus();
+    }
+};
+
 const MatrixFilter = {
     abortController: null,
 
@@ -1179,6 +1314,7 @@ const MatrixFilter = {
 
             if (nextWrapper) {
                 wrapper.innerHTML = nextWrapper.innerHTML;
+                AccountSearch.apply();
             }
         } catch (err) {
             if (err.name !== 'AbortError') {
