@@ -140,4 +140,10 @@ Route::prefix('account-tiers')->name('account-tiers.')->group(function () {
     Route::post('/recalculate', [AccountTierController::class, 'recalculateAll'])->name('recalculate');
 });
 
+use App\Http\Controllers\TempClanWarController;
 
+Route::prefix('cek-war-klan')->name('temp-clan-war.')->group(function () {
+    Route::get('/', [TempClanWarController::class, 'index'])->name('index');
+    Route::get('/search', [TempClanWarController::class, 'searchClans'])->name('search');
+    Route::get('/war', [TempClanWarController::class, 'inspectWar'])->name('war');
+});

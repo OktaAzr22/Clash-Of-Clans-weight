@@ -326,6 +326,11 @@
         @endforeach
     </nav>
 
+    <a href="{{ route('temp-clan-war.index') }}"
+   class="h-10 inline-flex items-center gap-2 rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 text-amber-900 dark:text-amber-200 px-3.5 text-xs sm:text-sm font-bold shadow-xs transition">
+    <span>Cek War Klan</span>
+</a>
+
     <!-- Footer Sidebar -->
     <div class="p-3 border-t border-slate-800/90 space-y-2 shrink-0">
         <div class="sidebar-label px-2.5 py-2 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-2">
