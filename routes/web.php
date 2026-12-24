@@ -104,7 +104,6 @@ Route::get('/mineral-estimation/compare', [MineralEstimationController::class, '
 Route::prefix('th-standards')->name('th-standards.')->group(function () {
     Route::get('/', [ThMaxStandardController::class, 'index'])->name('index');
     Route::post('/save', [ThMaxStandardController::class, 'save'])->name('save');
-    Route::post('/copy-from-account', [ThMaxStandardController::class, 'copyFromAccount'])->name('copy');
     Route::post('/generate-all', [ThMaxStandardController::class, 'generateAll'])->name('generate-all');
 });
 

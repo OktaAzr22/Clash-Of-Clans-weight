@@ -8,6 +8,7 @@ use App\Models\CocItemDefinition;
 use App\Models\CocThMaxStandard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ThMaxStandardController extends Controller
 {
@@ -34,6 +35,13 @@ class ThMaxStandardController extends Controller
             ->orderBy('item_name')
             ->get();
 
+        $hasSubCategoryCol = Schema::hasColumn('coc_item_definitions', 'sub_category_id');
+
+        // Klasifikasikan setiap bangunan ke kelompok kategori
+        $definitions->each(function ($def) use ($hasSubCategoryCol) {
+            $def->building_group = $this->resolveBuildingGroup($def, $hasSubCategoryCol);
+        });
+
         $buildingCodes = $definitions->pluck('item_code');
 
         $savedStandards = CocThMaxStandard::where('town_hall_level', $selectedTh)
@@ -51,18 +59,58 @@ class ThMaxStandardController extends Controller
                 'max_level' => (int) $rows->max('max_level'),
             ]);
 
-        $accountsInTh = CocAccount::where('town_hall_level', $selectedTh)
-            ->orderBy('name')
-            ->get();
-
         return view('th-standards.index', [
             'thLevels'       => $thLevels,
             'selectedTh'     => $selectedTh,
             'definitions'    => $definitions,
             'savedStandards' => $savedStandards,
             'lowerStandards' => $lowerStandards,
-            'accountsInTh'   => $accountsInTh,
         ]);
+    }
+
+    /**
+     * Mengelompokkan bangunan desa asal menjadi: Pertahanan, Sumber Daya, Pasukan, atau Tembok.
+     */
+    private function resolveBuildingGroup(object $def, bool $hasSubCategoryCol): string
+    {
+        $haystack = mb_strtolower(($def->item_name ?? '') . ' ' . ($def->item_code ?? ''));
+
+        if (str_contains($haystack, 'wall') || str_contains($haystack, 'tembok')) {
+            return 'Tembok';
+        }
+
+        if ($hasSubCategoryCol && !empty($def->sub_category_id)) {
+            return 'Pertahanan';
+        }
+
+        $defenseKeywords = [
+            'cannon', 'meriam', 'archer tower', 'menara pemanah', 'mortar', 'mortir',
+            'air defense', 'pertahanan udara', 'wizard tower', 'menara penyihir',
+            'air sweeper', 'penyapu udara', 'tesla', 'bomb tower', 'menara bom',
+            'x-bow', 'busur-x', 'inferno', 'eagle artillery', 'artileri elang',
+            'scattershot', 'ketapel', 'spell tower', 'menara mantra', 'monolith',
+            'monolit', 'ricochet', 'multi-archer', 'firespitter', 'multi-gear',
+            'crafted', 'defense', 'pertahanan',
+        ];
+        foreach ($defenseKeywords as $kw) {
+            if (str_contains($haystack, $kw)) {
+                return 'Pertahanan';
+            }
+        }
+
+        $resourceKeywords = [
+            'gold mine', 'tambang emas', 'elixir collector', 'pengumpul elixir',
+            'elixir drill', 'pengebor', 'gold storage', 'penyimpanan emas',
+            'elixir storage', 'penyimpanan elixir', 'dark elixir storage',
+            'penyimpanan dark', 'town hall', 'balai kota', 'clan castle', 'kastel klan',
+        ];
+        foreach ($resourceKeywords as $kw) {
+            if (str_contains($haystack, $kw)) {
+                return 'Sumber Daya';
+            }
+        }
+
+        return 'Pasukan';
     }
 
     /**
@@ -87,7 +135,6 @@ class ThMaxStandardController extends Controller
         $totalSaved = 0;
 
         DB::transaction(function () use ($thLevels, $buildingCodes, &$runningMaxLevel, &$runningMaxCount, &$totalSaved) {
-            // Bersihkan data selain bangunan desa asal jika masih tersisa dari percobaan sebelumnya
             CocThMaxStandard::whereNotIn('item_code', $buildingCodes)->delete();
 
             foreach ($thLevels as $th) {
@@ -187,50 +234,5 @@ class ThMaxStandardController extends Controller
         });
 
         return back()->with('success', "Berhasil menyimpan {$savedCount} standar bangunan untuk TH {$thLevel}.");
-    }
-
-    public function copyFromAccount(Request $request)
-    {
-        $validated = $request->validate([
-            'town_hall_level' => ['required', 'integer', 'min:1', 'max:25'],
-            'account_id'      => ['required', 'exists:coc_accounts,id'],
-        ]);
-
-        $thLevel = (int) $validated['town_hall_level'];
-        $account = CocAccount::findOrFail($validated['account_id']);
-        $buildingCodes = CocItemDefinition::where('category', 'buildings')->pluck('item_code');
-
-        $lowerMaxLevels = CocThMaxStandard::where('town_hall_level', '<', $thLevel)
-            ->whereIn('item_code', $buildingCodes)
-            ->groupBy('item_code')
-            ->selectRaw('item_code, MAX(max_level) as highest_level')
-            ->pluck('highest_level', 'item_code')
-            ->map(fn ($lvl) => (int) $lvl)
-            ->all();
-
-        $items = CocAccountItem::where('coc_account_id', $account->id)
-            ->where('category', 'buildings')
-            ->whereNotNull('max_level')
-            ->get();
-
-        DB::transaction(function () use ($thLevel, $items, $lowerMaxLevels) {
-            foreach ($items as $item) {
-                $level = max((int) $item->max_level, $lowerMaxLevels[$item->item_code] ?? 0);
-
-                CocThMaxStandard::updateOrCreate(
-                    [
-                        'town_hall_level' => $thLevel,
-                        'item_code'       => $item->item_code,
-                    ],
-                    [
-                        'max_count'   => (int) ($item->total_count ?? 1),
-                        'max_level'   => $level,
-                        'is_verified' => true,
-                    ]
-                );
-            }
-        });
-
-        return back()->with('success', "Data bangunan {$account->name} disalin ke TH {$thLevel}.");
     }
 }
